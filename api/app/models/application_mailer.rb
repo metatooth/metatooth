@@ -31,6 +31,6 @@ class ApplicationMailer
 
   def deliver(to:, subject:, template:)
     body = ERB.new(File.read("#{VIEWS}/#{template}.text.erb")).result(binding)
-    Pony.mail(to: to, from: self.class.from, subject: subject, body: body)
+    Pony.mail(to:, from: self.class.from, subject:, body:)
   end
 end

@@ -56,7 +56,7 @@ class Authenticator
   end
 
   def credentials
-    @credentials ||= Hash[@authorization.scan(/(\w+)[:=] ?"?([\w|:]+)"?/)]
+    @credentials ||= @authorization.scan(/(\w+)[:=] ?"?([\w|:]+)"?/).to_h
   end
 
   def credentials_have_api_key?

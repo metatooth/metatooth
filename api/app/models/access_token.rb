@@ -22,7 +22,7 @@ class AccessToken
   end
 
   def expired?
-    (attributes[:created_at] + 14 * 24 * 60 * 60) < Time.now
+    (attributes[:created_at] + (14 * 24 * 60 * 60)) < Time.now
   end
 
   def generate_token

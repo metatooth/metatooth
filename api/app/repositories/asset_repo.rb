@@ -18,7 +18,7 @@ class AssetRepo < ROM::Repository[:assets]
   end
 
   def by_locator(locator)
-    assets.active.where(locator: locator).one!
+    assets.active.where(locator:).one!
   end
 
   def delete(id)

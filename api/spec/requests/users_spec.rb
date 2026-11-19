@@ -3,7 +3,7 @@
 require_relative '../spec_helper'
 
 SECRET_USER_FIELDS = %w[password_digest confirmation_token reset_password_token
-             reset_password_redirect_url confirmation_redirect_url].freeze
+                        reset_password_redirect_url confirmation_redirect_url].freeze
 
 RSpec.describe 'Users', type: :request do
   let(:user_repo) { UserRepo.new(MAIN_CONTAINER) }

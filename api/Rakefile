@@ -7,7 +7,7 @@ require 'securerandom'
 
 namespace :db do
   task :setup do
-    configuration = ROM::Configuration.new(:sql, ENV['DATABASE_URL'])
+    configuration = ROM::Configuration.new(:sql, ENV.fetch('DATABASE_URL', nil))
     ROM::SQL::RakeSupport.env = configuration
   end
 end

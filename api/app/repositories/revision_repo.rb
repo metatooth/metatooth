@@ -16,7 +16,7 @@ class RevisionRepo < ROM::Repository[:revisions]
     transaction do
       plans.by_pk(plan_id).dataset.for_update.all
       create(attrs.to_h.transform_keys(&:to_sym)
-                  .merge(plan_id: plan_id, number: next_number(plan_id)))
+                  .merge(plan_id:, number: next_number(plan_id)))
     end
   end
 
@@ -25,16 +25,16 @@ class RevisionRepo < ROM::Repository[:revisions]
   end
 
   def by_locator(locator)
-    revisions.active.where(locator: locator).one!
+    revisions.active.where(locator:).one!
   end
 
   def by_plan_and_locator(plan_id, locator)
-    revisions.active.where(plan_id: plan_id, locator: locator).one!
+    revisions.active.where(plan_id:, locator:).one!
   end
 
   # Counts soft-deleted rows too so numbers are never reused.
   def next_number(plan_id)
-    revisions.where(plan_id: plan_id).count
+    revisions.where(plan_id:).count
   end
 
   def delete(id)

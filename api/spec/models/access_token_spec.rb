@@ -24,14 +24,14 @@ RSpec.describe AccessToken do
   describe '#expired?' do
     context 'when expired' do
       it 'returns true' do
-        access_token[:created_at] = Time.now - 15 * 24 * 60 * 60
+        access_token[:created_at] = Time.now - (15 * 24 * 60 * 60)
         expect(access_token.expired?).to eq true
       end
     end
 
     context 'when not expired' do
       it 'returns false' do
-        access_token[:created_at] = Time.now - 10 * 24 * 60 * 60
+        access_token[:created_at] = Time.now - (10 * 24 * 60 * 60)
         expect(access_token.expired?).to eq false
       end
     end

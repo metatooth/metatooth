@@ -7,7 +7,7 @@
       "addons": ["heroku-postgresql:in-dyno"],
       "scripts": {
         "test-setup": "gem install rubocop",
-        "test": "bundle exec rubocop . & bundle exec rspec"
+        "test": "bundle exec rubocop . && bundle exec rspec"
       }
     }
   }

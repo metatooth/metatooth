@@ -15,7 +15,7 @@ Factory = ROM::Factory.configure do |config|
   config.rom = MAIN_CONTAINER
 end
 
-Dir["#{File.dirname(__FILE__)}/support/factories/*.rb"].sort.each do |file|
+Dir["#{File.dirname(__FILE__)}/support/factories/*.rb"].each do |file|
   require file
 end
 

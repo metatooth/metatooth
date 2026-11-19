@@ -11,9 +11,7 @@ class App
   post '/access_tokens' do
     login_params = params[:data]&.slice(:email, :password) || {}
     missing = %i[email password].select { |k| login_params[k].to_s.empty? }
-    unless missing.empty?
-      unprocessable_entity!(missing.map { |k| "#{k} must be present" })
-    end
+    unprocessable_entity!(missing.map { |k| "#{k} must be present" }) unless missing.empty?
 
     user = user_repo.by_email(login_params[:email].downcase)
 
@@ -29,7 +27,7 @@ class App
       token = access_token_repo.generate(access_token[:id])
 
       status 201
-      { data: { token: token, user: { id: user[:id] } }, status: :created }
+      { data: { token:, user: { id: user[:id] } }, status: :created }
         .to_json
     else
       status 422

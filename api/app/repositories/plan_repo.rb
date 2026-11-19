@@ -14,7 +14,7 @@ class PlanRepo < ROM::Repository[:plans]
   end
 
   def by_locator(locator)
-    plans.active.where(locator: locator).one!
+    plans.active.where(locator:).one!
   end
 
   def delete(id)
@@ -22,6 +22,6 @@ class PlanRepo < ROM::Repository[:plans]
   end
 
   def plan_with_revisions(locator)
-    plans.active.where(locator: locator).combine(:revisions)
+    plans.active.where(locator:).combine(:revisions)
   end
 end

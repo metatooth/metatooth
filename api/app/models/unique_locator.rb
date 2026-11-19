@@ -7,11 +7,11 @@
 module UniqueLocator
   MAX_ATTEMPTS = 3
 
-  def retrying_locator_collisions(attrs)
+  def retrying_locator_collisions(attrs, &)
     attempts = 0
     begin
       attempts += 1
-      transaction(savepoint: true) { yield }
+      transaction(savepoint: true, &)
     rescue ROM::SQL::UniqueConstraintError => e
       raise unless retryable_collision?(attrs, e, attempts)
 

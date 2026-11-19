@@ -16,7 +16,7 @@ class App
 
   get '/assets' do
     now = DateTime.now
-    from = time_param(:from, nil)&.to_datetime || now - 30
+    from = time_param(:from, nil)&.to_datetime || (now - 30)
     to = time_param(:to, nil)&.to_datetime || now
 
     asset_repo = AssetRepo.new(MAIN_CONTAINER)

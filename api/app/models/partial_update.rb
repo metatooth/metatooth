@@ -17,15 +17,21 @@ module PartialUpdate
   # @return [ROM::Struct] the updated row
   def update(id, attrs)
     relation = public_send(self.class.root)
-    columns = relation.schema.map(&:name)
-    pk = relation.schema.primary_key.map(&:name)
-
-    changes = attrs.to_h.transform_keys(&:to_sym).slice(*columns) \
-                   .reject { |k, _| pk.include?(k) }
-    changes[:updated_at] ||= DateTime.now if columns.include?(:updated_at)
+    changes = writable_changes(relation.schema, attrs)
 
     row = relation.by_pk(id)
     row.dataset.update(changes) unless changes.empty?
     row.one!
+  end
+
+  private
+
+  # Known, non-key columns from +attrs+, plus a refreshed updated_at.
+  def writable_changes(schema, attrs)
+    columns = schema.map(&:name)
+    changes = attrs.to_h.transform_keys(&:to_sym).slice(*columns)
+                   .except(*schema.primary_key.map(&:name))
+    changes[:updated_at] ||= DateTime.now if columns.include?(:updated_at)
+    changes
   end
 end

@@ -62,8 +62,8 @@ RSpec.describe AddressContract do
     end
 
     it 'rejects anything else, including a value hidden behind a newline' do
-      ['ny', 'N', 'NYC', "NY\nxx", '12'].each do |state|
-        expect(errors_for(state: state))
+      %W[ny N NYC NY\nxx 12].each do |state|
+        expect(errors_for(state:))
           .to eq(state: ['state must_be_a_valid_state_code'])
       end
     end

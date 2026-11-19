@@ -13,9 +13,7 @@ class AddressContract < Dry::Validation::Contract
     # Optional: absent (nil) or blank means "not provided".
     next if value.nil? || value == ''
 
-    unless value.is_a?(String) && value.match?(/\A\d{#{num}}\z/)
-      key.failure("must_be_a_valid_zip#{num}_code")
-    end
+    key.failure("must_be_a_valid_zip#{num}_code") unless value.is_a?(String) && value.match?(/\A\d{#{num}}\z/)
   end
 
   params do

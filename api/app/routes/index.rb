@@ -127,7 +127,7 @@ class App
     nil
   end
 
-  JSON_MEDIA_TYPE = %r{\Aapplication/(?:[\w.+-]+\+)?json\z}i.freeze
+  JSON_MEDIA_TYPE = %r{\Aapplication/(?:[\w.+-]+\+)?json\z}i
 
   def decode_json_body
     return unless request.media_type.to_s.match?(JSON_MEDIA_TYPE)
@@ -136,13 +136,17 @@ class App
     request.body.rewind
     return if raw.strip.empty?
 
+    params.merge!(json_object(raw))
+  end
+
+  # Parses +raw+ and enforces the body shape: an object whose optional `data`
+  # member is also an object.
+  def json_object(raw)
     body = JSON.parse(raw)
     bad_request!('Request body must be a JSON object.') unless body.is_a?(Hash)
-    if body.key?('data') && !body['data'].is_a?(Hash)
-      bad_request!("'data' must be a JSON object.")
-    end
+    bad_request!("'data' must be a JSON object.") if body.key?('data') && !body['data'].is_a?(Hash)
 
-    params.merge!(body)
+    body
   rescue JSON::ParserError
     bad_request!('Request body is not valid JSON.')
   end
@@ -162,7 +166,7 @@ class App
   end
 
   def bad_request!(message)
-    halt(400, { error: { message: message } }.to_json)
+    halt(400, { error: { message: } }.to_json)
   end
 
   # Unexpected failure: log it, but do not leak internals to the client.

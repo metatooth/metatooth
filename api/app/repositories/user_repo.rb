@@ -11,7 +11,7 @@ class UserRepo < ROM::Repository[:users]
   end
 
   def by_email(email)
-    users.active.map_to(User).where(email: email).one!
+    users.active.map_to(User).where(email:).one!
   end
 
   def by_token(token)
@@ -48,7 +48,7 @@ class UserRepo < ROM::Repository[:users]
   end
 
   def user_with_addresses(id)
-    users.active.where(id: id).combine(:addresses).one!
+    users.active.where(id:).combine(:addresses).one!
   end
 
   def query(conditions)

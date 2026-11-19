@@ -20,7 +20,7 @@ RSpec.describe 'User Auth Flow', type: :request do
   let(:key) { Factory[:api_key] }
   let(:email) { 'john@gmail.com' }
   let(:password) { 'password' }
-  let(:params) { { email: email, password: password, name: 'Johnny' } }
+  let(:params) { { email:, password:, name: 'Johnny' } }
 
   it 'authenticate a new user' do
     # Step 1 - Create a user
@@ -34,7 +34,7 @@ RSpec.describe 'User Auth Flow', type: :request do
 
     # Step 3 - Login
     post '/access_tokens',
-         { data: { email: email, password: password } },
+         { data: { email:, password: } },
          headers
     expect(last_response.status).to eq 201
   end

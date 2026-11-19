@@ -7,7 +7,7 @@ require_relative '../spec_helper'
 # re-applied.
 RSpec.describe PartialUpdate do
   def row(relation, id)
-    MAIN_CONTAINER.relations[relation].where(id: id).one
+    MAIN_CONTAINER.relations[relation].where(id:).one
   end
 
   describe UserRepo do
