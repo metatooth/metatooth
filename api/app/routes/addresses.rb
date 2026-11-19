@@ -122,6 +122,6 @@ class App
                          :state,
                          :zip5,
                          :zip4,
-                         :postcode)
+                         :postcode) || {}
   end
 end

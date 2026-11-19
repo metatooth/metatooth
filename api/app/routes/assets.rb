@@ -16,8 +16,9 @@ class App
 
   get '/assets' do
     now = DateTime.now
-    from = params[:from] ? DateTime.parse(params[:from]) : now - 30
-    to = params[:to] ? DateTime.parse(params[:to]) - 1 : now
+    from = time_param(:from, nil)&.to_datetime || now - 30
+    given_to = time_param(:to, nil)&.to_datetime
+    to = given_to ? given_to - 1 : now
 
     asset_repo = AssetRepo.new(MAIN_CONTAINER)
 
@@ -89,8 +90,6 @@ class App
 
   def asset
     @asset ||= AssetRepo.new(MAIN_CONTAINER).by_locator(params[:id])
-  rescue StandardError
-    nil
   end
 
   def asset_repo
@@ -98,10 +97,7 @@ class App
   end
 
   def asset_params
-    return params[:data]&.slice(:url, :mime_type) unless params.empty?
-
-    request.body.rewind
-    check = JSON.parse(request.body.read)
-    check['data']&.slice('url', 'mime_type', 'service', 'bucket', 's3key', 'etag')
+    params[:data]&.slice(:url, :mime_type, :service, :bucket, :s3key, :etag) ||
+      {}
   end
 end

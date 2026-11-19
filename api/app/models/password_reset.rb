@@ -68,15 +68,11 @@ class PasswordReset
   end
 
   def retrieve_user
-    user = if updating || reset_token
-             user_with_token
-           else
-             user_with_email
-           end
-
-    raise StandardError unless user
-
-    user
+    if updating || reset_token
+      user_with_token
+    else
+      user_with_email
+    end
   end
 
   def user_with_email

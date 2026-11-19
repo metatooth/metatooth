@@ -89,8 +89,6 @@ class App
 
   def product
     @product ||= product_repo.by_id(params[:id])
-  rescue StandardError
-    nil
   end
 
   def products
@@ -98,7 +96,7 @@ class App
   end
 
   def product_params
-    params[:data]&.slice(:name, :description)
+    params[:data]&.slice(:name, :description) || {}
   end
 
   def product_repo

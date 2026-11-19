@@ -7,10 +7,13 @@ require_relative '../models/password_reset'
 class App
   get '/password_resets/:token' do
     reset = PasswordReset.new(reset_token: params[:token])
+    resource_not_found unless reset.user
     redirect(reset.redirect_url, 303)
   end
 
   post '/password_resets' do
+    resource_not_found unless reset.user
+
     if reset.create
       UserMailer.reset_password(reset.user.attributes)
       halt(204)
@@ -21,6 +24,8 @@ class App
 
   put '/password_resets/:token' do
     reset.reset_token = params[:token]
+    resource_not_found unless reset.user
+
     if reset.update
       halt(204)
     else

@@ -181,7 +181,8 @@ RSpec.describe 'PasswordResets', type: :request do
       [nil, ''].each do |token|
         reset = PasswordReset.new(password: 'x')
         reset.reset_token = token
-        expect { reset.update }.to raise_error(StandardError)
+        expect(reset.user).to be_nil
+        expect(reset.update).to be_falsy
       end
     end
 

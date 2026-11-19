@@ -47,14 +47,45 @@ class App
     response['Access-Control-Allow-Origin'] = '*'
   end
 
+  # Decode JSON request bodies into params so every route reads
+  # params[:data] the same way (form-encoded bodies already arrive there).
+  # Runs after authentication so unauthenticated callers get a 401 first.
+  before do
+    decode_json_body
+  end
+
   def acceptable?
     unacceptable! unless accepted_media_type
   end
 
+  # A lookup that found nothing is a 404. Any other tuple-count mismatch
+  # (for example duplicate locators) is a data problem, not a client error.
+  error ROM::TupleCountMismatchError do
+    e = env['sinatra.error']
+    resource_not_found if e.message.include?('does not contain any tuples')
+
+    server_error!(e)
+  end
+
+  error Sinatra::NotFound do
+    resource_not_found
+  end
+
   error StandardError do
     e = env['sinatra.error']
-    puts "Application error\n#{e}\n#{e.backtrace.join("\n")}"
-    resource_not_found
+    status_code = e.respond_to?(:http_status) ? e.http_status : 500
+    halt(status_code) if status_code < 500
+
+    cause = e.respond_to?(:wrapped_exception) ? e.wrapped_exception : nil
+    case cause
+    when PG::InvalidTextRepresentation, PG::NumericValueOutOfRange
+      # e.g. GET /users/abc: the id cannot name a record.
+      resource_not_found
+    when PG::DatetimeFieldOverflow, PG::InvalidDatetimeFormat
+      unprocessable_entity!(['a date/time value is invalid'])
+    else
+      server_error!(e)
+    end
   end
 
   get '/' do
@@ -94,8 +125,49 @@ class App
     nil
   end
 
+  JSON_MEDIA_TYPE = %r{\Aapplication/(?:[\w.+-]+\+)?json\z}i.freeze
+
+  def decode_json_body
+    return unless request.media_type.to_s.match?(JSON_MEDIA_TYPE)
+
+    raw = request.body.read.to_s
+    request.body.rewind
+    return if raw.strip.empty?
+
+    body = JSON.parse(raw)
+    bad_request!('Request body must be a JSON object.') unless body.is_a?(Hash)
+    if body.key?('data') && !body['data'].is_a?(Hash)
+      bad_request!("'data' must be a JSON object.")
+    end
+
+    params.merge!(body)
+  rescue JSON::ParserError
+    bad_request!('Request body is not valid JSON.')
+  end
+
+  # Parses a date/time query parameter, or returns +default+ when absent.
+  def time_param(name, default)
+    value = params[name].to_s
+    return default if value.empty?
+
+    Time.parse(value)
+  rescue ArgumentError
+    bad_request!("#{name} must be a valid date/time.")
+  end
+
   def resource_not_found
     halt(404)
+  end
+
+  def bad_request!(message)
+    halt(400, { error: { message: message } }.to_json)
+  end
+
+  # Unexpected failure: log it, but do not leak internals to the client.
+  def server_error!(error)
+    warn "Application error\n#{error.class}: #{error.message}\n" \
+         "#{error.backtrace&.join("\n")}"
+    halt(500, { error: { message: 'Internal server error.' } }.to_json)
   end
 
   def unacceptable!

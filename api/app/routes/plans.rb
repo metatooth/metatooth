@@ -16,8 +16,8 @@ class App
 
   get '/plans' do
     now = Time.now
-    from = params[:from] ? Time.parse(params[:from]) : now - (30 * 24 * 60 * 60)
-    to = params[:to] ? Time.parse(params[:to]) : now + (1 * 24 * 60 * 60)
+    from = time_param(:from, now - (30 * 24 * 60 * 60))
+    to = time_param(:to, now + (1 * 24 * 60 * 60))
 
     all_plans = plans.to_a
     all_plans.select! { |p| p[:created_at] > from && p[:created_at] < to }
@@ -103,8 +103,6 @@ class App
 
   def plan
     @plan ||= plan_repo.plan_with_revisions(params[:id]).one!
-  rescue StandardError
-    nil
   end
 
   def plans
@@ -112,11 +110,7 @@ class App
   end
 
   def plan_params
-    return params[:data]&.slice(:name, :location) unless params.empty?
-
-    request.body.rewind
-    check = JSON.parse(request.body.read)
-    check['data']&.slice('name', 'location')
+    params[:data]&.slice(:name, :location) || {}
   end
 
   def plan_repo

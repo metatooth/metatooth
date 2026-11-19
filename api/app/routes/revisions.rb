@@ -103,18 +103,10 @@ class App
       plan = plan_repo.by_locator(params[:pid])
       revision_repo.by_plan_and_locator(plan.id, params[:id])
     end
-  rescue StandardError
-    nil
   end
 
   def revision_params
-    begin
-      request.body.rewind
-      check = JSON.parse(request.body.read)
-    rescue StandardError
-      check = params
-    end
-    check['data']
-      &.slice('bucket', 'etag', 'location', 'mime_type', 's3key', 'service')
+    params[:data]&.slice(:bucket, :etag, :location, :mime_type, :s3key,
+                         :service) || {}
   end
 end

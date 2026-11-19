@@ -24,7 +24,7 @@ class App
 
   post '/users' do
     user = User.new(user_params)
-    user.password = params[:data][:password]
+    user.password = (params[:data] || {})[:password]
 
     errors = UserContract.new.call(user.attributes).errors(full: true).to_h
 
@@ -112,15 +112,13 @@ class App
 
   def user
     @user ||= UserRepo.new(MAIN_CONTAINER).by_id(params[:id])
-  rescue StandardError
-    nil
   end
 
   def user_params
     params[:data]&.slice(:email,
                          :name,
                          :role,
-                         :confirmation_redirect_url)
+                         :confirmation_redirect_url) || {}
   end
 
   def user_repo

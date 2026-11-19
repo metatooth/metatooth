@@ -51,7 +51,7 @@ module Authentication
 
   def current_user
     @current_user ||= UserRepo.new(MAIN_CONTAINER).by_id(access_token[:user_id])
-  rescue StandardError
+  rescue ROM::TupleCountMismatchError
     nil
   end
 

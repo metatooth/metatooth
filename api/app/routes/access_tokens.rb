@@ -9,7 +9,12 @@ class App
   end
 
   post '/access_tokens' do
-    login_params = params[:data]&.slice(:email, :password)
+    login_params = params[:data]&.slice(:email, :password) || {}
+    missing = %i[email password].select { |k| login_params[k].to_s.empty? }
+    unless missing.empty?
+      unprocessable_entity!(missing.map { |k| "#{k} must be present" })
+    end
+
     user = user_repo.by_email(login_params[:email].downcase)
 
     if user.nil?

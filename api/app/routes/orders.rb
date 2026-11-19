@@ -18,8 +18,8 @@ class App
     authenticate_user
 
     now = Time.now
-    from = params[:from] ? Time.parse(params[:from]) : now - (30 * 24 * 60 * 60)
-    to = params[:to] ? Time.parse(params[:to]) : now + (1 * 24 * 60 * 60)
+    from = time_param(:from, now - (30 * 24 * 60 * 60))
+    to = time_param(:to, now + (1 * 24 * 60 * 60))
 
     all_orders = orders.to_a
     all_orders.select! { |o| o[:user_id] == current_user[:id] } unless current_admin?
@@ -102,14 +102,12 @@ class App
       found = order_repo.by_id(params[:id])
       found if current_admin? || found[:user_id] == current_user[:id]
     end
-  rescue StandardError
-    nil
   end
 
   def order_params
     params[:data]&.slice(:shipped_impression_kit_at,
                          :received_impression_kit_at,
-                         :shipped_custom_night_guard_at)
+                         :shipped_custom_night_guard_at) || {}
   end
 
   def order_repo
