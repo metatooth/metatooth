@@ -2,7 +2,9 @@
 
 # Conveniences for access tokens
 class AccessTokenRepo < ROM::Repository[:access_tokens]
-  commands :create, update: :by_pk
+  include PartialUpdate
+
+  commands :create
 
   def active_access_tokens_with_user
     access_tokens.where(deleted: false).combine(:user)

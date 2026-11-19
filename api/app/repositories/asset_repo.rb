@@ -2,7 +2,9 @@
 
 # Conveniences for assets
 class AssetRepo < ROM::Repository[:assets]
-  commands :create, update: :by_pk
+  include PartialUpdate
+
+  commands :create
 
   def by_created_at(from, to)
     assets.active.where { (created_at > from) & (created_at < to) }.call

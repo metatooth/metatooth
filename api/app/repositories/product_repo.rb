@@ -2,7 +2,9 @@
 
 # Conveniences for the product repository.
 class ProductRepo < ROM::Repository[:products]
-  commands :create, update: :by_pk
+  include PartialUpdate
+
+  commands :create
 
   def by_id(id)
     products.active.by_pk(id).one!

@@ -2,7 +2,9 @@
 
 # Conveniences for the order repository.
 class OrderRepo < ROM::Repository[:orders]
-  commands :create, update: :by_pk
+  include PartialUpdate
+
+  commands :create
 
   def by_id(id)
     orders.active.by_pk(id).one!

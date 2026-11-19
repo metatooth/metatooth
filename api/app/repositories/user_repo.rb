@@ -2,7 +2,9 @@
 
 # Conveniences for the user repository.
 class UserRepo < ROM::Repository[:users]
-  commands :create, update: :by_pk
+  include PartialUpdate
+
+  commands :create
 
   def by_id(id)
     users.active.map_to(User).by_pk(id).one!

@@ -2,7 +2,9 @@
 
 # Conviences for plans
 class PlanRepo < ROM::Repository[:plans]
-  commands :create, update: :by_pk
+  include PartialUpdate
+
+  commands :create
 
   def by_id(id)
     plans.active.by_pk(id).one!

@@ -2,7 +2,9 @@
 
 # Conveniences for the address repository
 class AddressRepo < ROM::Repository[:addresses]
-  commands :create, update: :by_pk
+  include PartialUpdate
+
+  commands :create
 
   def by_id(id)
     addresses.active.by_pk(id).one!
