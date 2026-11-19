@@ -2,6 +2,18 @@
 
 # Endpoints for user addresses
 class App
+  options '/users/:uid/addresses' do
+    response['Access-Control-Allow-Origin'] = '*'
+    response['Access-Control-Allow-Headers'] = 'Content-Type,Authorization'
+    response['Access-Control-Allow-Methods'] = 'GET, POST'
+  end
+
+  options '/users/:uid/addresses/:id' do
+    response['Access-Control-Allow-Origin'] = '*'
+    response['Access-Control-Allow-Headers'] = 'Content-Type,Authorization'
+    response['Access-Control-Allow-Methods'] = 'GET, PUT, DELETE'
+  end
+
   get '/users/:uid/addresses' do
     authenticate_user
     authorize_address_owner!

@@ -3,8 +3,11 @@
 # Conveniences for assets
 class AssetRepo < ROM::Repository[:assets]
   include PartialUpdate
+  include UniqueLocator
 
-  commands :create
+  def create(attrs)
+    retrying_locator_collisions(attrs) { assets.command(:create).call(attrs) }
+  end
 
   def by_created_at(from, to)
     assets.active.where { (created_at > from) & (created_at < to) }.call

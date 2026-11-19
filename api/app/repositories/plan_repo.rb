@@ -3,8 +3,11 @@
 # Conviences for plans
 class PlanRepo < ROM::Repository[:plans]
   include PartialUpdate
+  include UniqueLocator
 
-  commands :create
+  def create(attrs)
+    retrying_locator_collisions(attrs) { plans.command(:create).call(attrs) }
+  end
 
   def by_id(id)
     plans.active.by_pk(id).one!

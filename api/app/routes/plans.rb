@@ -27,36 +27,29 @@ class App
   end
 
   post '/plans' do
-    errors = PlanContract.new.call(plan_params).errors(full: true).to_h
+    plan_hash = plan_params.to_h.transform_keys(&:to_sym)
 
-    if errors.empty?
-      plan_hash = {}
-      plan_params.each do |k, v|
-        plan_hash[k.to_sym] = v
-      end
+    # A plan always starts with a revision, so validate both before writing
+    # anything. plan_id and number are assigned below; placeholders satisfy
+    # the contract.
+    errors = PlanContract.new.call(plan_hash).errors(full: true).to_h
+    unprocessable_entity!(errors) unless errors.empty?
 
-      new_plan = plan_repo.create(plan_hash)
+    errors = RevisionContract.new.call(plan_hash.merge(plan_id: 0, number: 0))
+                             .errors(full: true).to_h
+    unprocessable_entity!(errors) unless errors.empty?
 
-      revision_hash = plan_hash
-      revision_hash[:plan_id] = new_plan[:id]
-      revision_hash[:number] = 0
-
-      errors = RevisionContract.new.call(revision_hash).errors(full: true).to_h
-
-      if errors.empty?
-        revision_repo.create(revision_hash)
-        updated_plan = plan_repo.plan_with_revisions(new_plan.locator).one!
-
-        response.headers['Location'] =
-          "#{request.scheme}://#{request.host}/plans/#{new_plan.locator}"
-        status 201
-        { data: updated_plan.to_h }.to_json
-      else
-        unprocessable_entity!(errors)
-      end
-    else
-      unprocessable_entity!(errors)
+    new_plan = plan_repo.transaction do
+      created = plan_repo.create(plan_hash)
+      revision_repo.create_next(created[:id], plan_hash)
+      created
     end
+    updated_plan = plan_repo.plan_with_revisions(new_plan.locator).one!
+
+    response.headers['Location'] =
+      "#{request.scheme}://#{request.host}/plans/#{new_plan.locator}"
+    status 201
+    { data: updated_plan.to_h }.to_json
   end
 
   get '/plans/:id' do

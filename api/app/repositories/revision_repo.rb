@@ -3,8 +3,22 @@
 # Conveniences for a revision
 class RevisionRepo < ROM::Repository[:revisions]
   include PartialUpdate
+  include UniqueLocator
 
-  commands :create
+  def create(attrs)
+    retrying_locator_collisions(attrs) { revisions.command(:create).call(attrs) }
+  end
+
+  # Creates a plan's next revision. The plan row is locked first so two
+  # concurrent requests cannot read the same count and assign the same number
+  # (revisions_plan_id_number_key backs this up).
+  def create_next(plan_id, attrs)
+    transaction do
+      plans.by_pk(plan_id).dataset.for_update.all
+      create(attrs.to_h.transform_keys(&:to_sym)
+                  .merge(plan_id: plan_id, number: next_number(plan_id)))
+    end
+  end
 
   def by_id(id)
     revisions.active.by_pk(id).one!

@@ -32,6 +32,10 @@ class App
   end
 
   before do
+    # Set first so error responses (401, 406) and the public routes that skip
+    # authentication below are readable by browser clients too.
+    response['Access-Control-Allow-Origin'] = '*'
+
     acceptable?
 
     target = request.path_info.split('/')[1]
@@ -43,8 +47,6 @@ class App
 
     validate_auth_scheme
     authenticate_client
-
-    response['Access-Control-Allow-Origin'] = '*'
   end
 
   # Decode JSON request bodies into params so every route reads

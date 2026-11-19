@@ -34,7 +34,7 @@ class App
 
       UserMailer.new_product(current_user, product)
       response.headers['Location'] =
-        "#{request.scheme}://#{request.host}/products/#{product.locator}"
+        "#{request.scheme}://#{request.host}/products/#{product.id}"
       status :created
       { data: product.to_h }.to_json
     else

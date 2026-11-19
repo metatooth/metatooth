@@ -24,19 +24,17 @@ class App
   post '/plans/:pid/revisions' do
     plan = plan_repo.plan_with_revisions(params[:pid]).one!
 
-    revision_hash = {}
-    revision_hash[:plan_id] = plan.id
-    revision_hash[:number] = revision_repo.next_number(plan.id)
-    revision_params.each do |k, v|
-      revision_hash[k.to_sym] = v
-    end
+    revision_hash = revision_params.to_h.transform_keys(&:to_sym)
 
-    puts "revision hash #{revision_hash}"
-
-    errors = RevisionContract.new.call(revision_hash).errors(full: true).to_h
+    # The number is assigned under a lock in create_next; a placeholder
+    # satisfies the contract here.
+    errors = RevisionContract.new
+                             .call(revision_hash.merge(plan_id: plan.id,
+                                                       number: 0))
+                             .errors(full: true).to_h
 
     if errors.empty?
-      new_revision = revision_repo.create(revision_hash)
+      new_revision = revision_repo.create_next(plan.id, revision_hash)
 
       response.headers['Location'] =
         "#{request.scheme}://#{request.host}/plans/#{plan.locator}/revisions/#{new_revision.locator}"

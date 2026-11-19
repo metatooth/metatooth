@@ -206,9 +206,11 @@ RSpec.describe 'JSON request bodies and error handling', type: :request do
     end
 
     it 'returns 500 when a lookup matches more than one record' do
-      plan = Factory[:plan, locator: 'dupe']
-      Factory[:plan, locator: 'dupe']
-      get "/plans/#{plan.locator}", nil, client_headers
+      # The unique index makes real duplicates impossible; simulate the fault.
+      allow_any_instance_of(PlanRepo).to receive(:plan_with_revisions)
+        .and_raise(ROM::TupleCountMismatchError,
+                   'The relation consists of more than one tuple')
+      get '/plans/anything', nil, client_headers
       expect(last_response.status).to eq 500
     end
 

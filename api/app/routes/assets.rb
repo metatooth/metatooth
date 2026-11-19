@@ -17,15 +17,14 @@ class App
   get '/assets' do
     now = DateTime.now
     from = time_param(:from, nil)&.to_datetime || now - 30
-    given_to = time_param(:to, nil)&.to_datetime
-    to = given_to ? given_to - 1 : now
+    to = time_param(:to, nil)&.to_datetime || now
 
     asset_repo = AssetRepo.new(MAIN_CONTAINER)
 
     assets = asset_repo.by_created_at(from, to)
 
     status 200
-    { data: assets.to_a }.to_json
+    { data: assets.map(&:to_h) }.to_json
   end
 
   post '/assets' do

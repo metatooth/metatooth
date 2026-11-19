@@ -5,6 +5,18 @@ require_relative '../models/password_reset'
 
 # Controller for password resets
 class App
+  options '/password_resets' do
+    response['Access-Control-Allow-Origin'] = '*'
+    response['Access-Control-Allow-Headers'] = 'Content-Type'
+    response['Access-Control-Allow-Methods'] = 'POST'
+  end
+
+  options '/password_resets/:token' do
+    response['Access-Control-Allow-Origin'] = '*'
+    response['Access-Control-Allow-Headers'] = 'Content-Type'
+    response['Access-Control-Allow-Methods'] = 'GET, PUT'
+  end
+
   get '/password_resets/:token' do
     reset = PasswordReset.new(reset_token: params[:token])
     resource_not_found unless reset.user

@@ -159,3 +159,12 @@ CREATE TABLE IF NOT EXISTS revisions (
   deleted BOOLEAN DEFAULT FALSE,
   deleted_at TIMESTAMP
 );
+
+-- Locators identify plans, revisions and assets in URLs, so they must be
+-- unique. Revision numbers are unique within a plan.
+-- (Re-running this file on a database that already holds duplicates will fail.)
+CREATE UNIQUE INDEX IF NOT EXISTS plans_locator_key ON plans (locator);
+CREATE UNIQUE INDEX IF NOT EXISTS revisions_locator_key ON revisions (locator);
+CREATE UNIQUE INDEX IF NOT EXISTS assets_locator_key ON assets (locator);
+CREATE UNIQUE INDEX IF NOT EXISTS revisions_plan_id_number_key
+  ON revisions (plan_id, number);
