@@ -40,7 +40,7 @@ class App
     errors = OrderContract.new.call(order_hash).errors(full: true).to_h
 
     if errors.empty?
-      new_order = order_repo.create(order_hash)
+      new_order = order_repo.create(OrderContract.coerce_timestamps(order_hash))
 
       status 200
       { data: new_order.to_h }.to_json
@@ -74,6 +74,7 @@ class App
       errors = OrderContract.new.call(order_hash).errors(full: true).to_h
 
       if errors.empty?
+        order_hash = OrderContract.coerce_timestamps(order_hash)
         updated_order = order_repo.update(order.id, order_hash)
         status :ok
         { data: updated_order.to_h }.to_json

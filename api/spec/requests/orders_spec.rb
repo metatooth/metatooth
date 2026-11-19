@@ -129,9 +129,9 @@ RSpec.describe 'Orders', type: :request do
           end
 
           it 'receives the updated resource' do
-            expect(json_body['data']['shipped_impression_kit_at']).to eq(
-              '1974-06-21 00:00:00 -0400'
-            )
+            # Compare instants: the response is rendered in the server's zone.
+            expect(Time.parse(json_body['data']['shipped_impression_kit_at']))
+              .to eq Time.new(1974, 6, 21, 0, 0, 0, '-04:00')
           end
 
           it 'updates the record in the database' do

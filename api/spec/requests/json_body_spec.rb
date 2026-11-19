@@ -221,6 +221,10 @@ RSpec.describe 'JSON request bodies and error handling', type: :request do
           { data: { shipped_impression_kit_at: 'not-a-date' } },
           user_headers(user)
       expect(last_response.status).to eq 422
+      expect(json_body['error']['invalid_params']).to eq(
+        'shipped_impression_kit_at' =>
+          ['shipped_impression_kit_at must_be_a_valid_date']
+      )
     end
   end
 end

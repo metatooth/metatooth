@@ -1,17 +1,21 @@
 # frozen_string_literal: true
 
-# Validation of an api key
+# Validation of an address
 class AddressContract < Dry::Validation::Contract
   register_macro(:state) do
     key.failure('must_be_a_valid_state_code') if value.is_a?(String) &&
-                                                 !value.match?(/^[A-Z][A-Z]$/)
+                                                 !value.match?(/\A[A-Z]{2}\z/)
   end
 
   register_macro(:zip) do |macro:|
     num = macro.args[0]
-    key.failure('must_be_a_valid_zip{num}_code') if value.is_a?(String) &&
-                                                    value.length == num &&
-                                                    !value.match?(/^\d*$/)
+
+    # Optional: absent (nil) or blank means "not provided".
+    next if value.nil? || value == ''
+
+    unless value.is_a?(String) && value.match?(/\A\d{#{num}}\z/)
+      key.failure("must_be_a_valid_zip#{num}_code")
+    end
   end
 
   params do
