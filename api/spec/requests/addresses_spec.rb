@@ -186,7 +186,7 @@ RSpec.describe 'Addresses', type: :request do
     context 'with invalid access token' do
       let(:headers) do
         { 'HTTP_AUTHORIZATION' =>
-        "Metaspace-Token api_key=#{key}, access_token=1:fake" }
+        "Metaspace-Token api_key=#{key_str}, access_token=1:fake" }
       end
 
       describe 'GET /users/:uid/addresses' do
@@ -213,7 +213,7 @@ RSpec.describe 'Addresses', type: :request do
 
     context 'without access token' do
       let(:headers) do
-        { 'HTTP_AUTHORIZATION' => "Metaspace-Token api_key=#{key}" }
+        { 'HTTP_AUTHORIZATION' => "Metaspace-Token api_key=#{key_str}" }
       end
 
       describe 'GET /users/:uid/addresses' do

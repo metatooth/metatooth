@@ -100,7 +100,7 @@ RSpec.describe 'Revisions', type: :request do
 
       context 'with valid parameters' do
         let(:params) do
-          { description: 'Metatooth RSpec' }
+          { location: 'https://example.org/rspec.stl' }
         end
 
         it 'gets HTTP status 200' do
@@ -108,20 +108,20 @@ RSpec.describe 'Revisions', type: :request do
         end
 
         it 'receives the updated resource' do
-          expect(json_body['data']['description']).to eq(
-            'Metatooth RSpec'
+          expect(json_body['data']['location']).to eq(
+            'https://example.org/rspec.stl'
           )
         end
 
         it 'updates the record in the database' do
-          expect(revision_repo.by_id(b.id).description).to eq(
-            'Metatooth RSpec'
+          expect(revision_repo.by_id(b.id).location).to eq(
+            'https://example.org/rspec.stl'
           )
         end
       end
 
       context 'with invalid parameters' do
-        let(:params) { { number: '' } }
+        let(:params) { { location: '' } }
 
         it 'gets HTTP status 422' do
           expect(last_response.status).to eq 422
@@ -129,14 +129,14 @@ RSpec.describe 'Revisions', type: :request do
 
         it 'receives the error details' do
           expect(json_body['error']['invalid_params']).to eq(
-            'number' =>
-            ['number must be filled']
+            'location' =>
+            ['location must be filled']
           )
         end
 
         it 'does not update a record in the database' do
-          expect(revision_repo.by_id(b.id).number).to eq(
-            b.number
+          expect(revision_repo.by_id(b.id).location).to eq(
+            b.location
           )
         end
       end
