@@ -55,6 +55,17 @@ postgres=# \q
 $ echo "DATABASE_URL=postgres://metaspace:metaspace@localhost/metaspace_development" > .env
 ```
 
+### running the specs
+
+The suite truncates every table, so it refuses to run without an explicit
+test database whose name ends in `_test`:
+
+```bash
+$ createdb metatooth_test
+$ psql -d metatooth_test < db/setup.sql
+$ TEST_DATABASE_URL=postgres://metatooth:metatooth@localhost/metatooth_test bundle exec rspec
+```
+
 ### e-mail settings (optional)
 
 | Variable         | Default                      | Purpose                                      |

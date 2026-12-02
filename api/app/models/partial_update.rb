@@ -31,7 +31,7 @@ module PartialUpdate
     columns = schema.map(&:name)
     changes = attrs.to_h.transform_keys(&:to_sym).slice(*columns)
                    .except(*schema.primary_key.map(&:name))
-    changes[:updated_at] ||= DateTime.now if columns.include?(:updated_at)
+    changes[:updated_at] = DateTime.now if columns.include?(:updated_at)
     changes
   end
 end

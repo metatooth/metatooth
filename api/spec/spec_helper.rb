@@ -9,6 +9,19 @@ require 'rom-factory'
 require 'rspec'
 require 'uri'
 
+# DbCleaner truncates every table, so the suite must never run against the
+# inherited DATABASE_URL. Require an explicit, clearly named test database
+# (CI provisions a throwaway one, so only the name check is skipped there).
+test_url = ENV.fetch('TEST_DATABASE_URL', nil)
+abort 'TEST_DATABASE_URL must be set to a test database.' if test_url.to_s.empty?
+
+test_db = URI.parse(test_url).path.to_s.delete_prefix('/')
+unless ENV['CI'] || test_db.end_with?('_test')
+  abort "Refusing to run specs against '#{test_db}': database name must end in _test."
+end
+
+ENV['DATABASE_URL'] = test_url
+
 require_relative '../init'
 
 Factory = ROM::Factory.configure do |config|
