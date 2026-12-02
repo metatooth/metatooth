@@ -32,9 +32,9 @@ class RevisionRepo < ROM::Repository[:revisions]
     revisions.active.where(plan_id:, locator:).one!
   end
 
-  # Counts soft-deleted rows too so numbers are never reused.
+  # Includes soft-deleted rows so their numbers are never reused.
   def next_number(plan_id)
-    revisions.where(plan_id:).count
+    (revisions.where(plan_id:).dataset.max(:number) || -1) + 1
   end
 
   def delete(id)
