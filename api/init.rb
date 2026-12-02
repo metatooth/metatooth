@@ -11,7 +11,7 @@ class App < Sinatra::Base
   set :app_file, __FILE__
 end
 
-Dir.glob('./app/**/*.rb').each do |f|
+Dir.glob(File.join(__dir__, 'app/**/*.rb')).each do |f|
   require f
 end
 
