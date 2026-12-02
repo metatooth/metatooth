@@ -21,6 +21,11 @@ CREATE TABLE IF NOT EXISTS users (
   deleted_at TIMESTAMP
 );
 
+-- Emails are unique, case-insensitively, among active users. Login and
+-- password reset look a user up by email and need exactly one match.
+CREATE UNIQUE INDEX IF NOT EXISTS users_active_email_idx
+  ON users (LOWER(email)) WHERE deleted = FALSE;
+
 -- Create api_keys table
 CREATE TABLE IF NOT EXISTS api_keys (
   id SERIAL PRIMARY KEY,

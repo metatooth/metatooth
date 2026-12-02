@@ -156,6 +156,18 @@ RSpec.describe 'Users', type: :request do
           end
         end
 
+        context 'with an email belonging to another user' do
+          let(:params) { { email: c.email.upcase } }
+
+          it 'gets HTTP status 409' do
+            expect(last_response.status).to eq 409
+          end
+
+          it 'keeps the original email' do
+            expect(user_repo.by_id(b.id)[:email]).to eq b.email
+          end
+        end
+
         context 'when only the name is submitted' do
           let(:params) { { name: 'Bobby' } }
 
@@ -257,6 +269,20 @@ RSpec.describe 'Users', type: :request do
 
       describe 'POST /users' do
         before { post '/users', params, headers }
+
+        context 'with an email already taken by another casing' do
+          let(:params) do
+            { data: { email: b.email.upcase, name: 'Dup', password: 'password' } }
+          end
+
+          it 'gets HTTP status 409' do
+            expect(last_response.status).to eq 409
+          end
+
+          it 'does not add a record' do
+            expect(MAIN_CONTAINER.relations[:users].to_a.length).to eq 3
+          end
+        end
 
         context 'with valid parameters' do
           let(:params) do

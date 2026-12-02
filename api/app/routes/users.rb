@@ -34,7 +34,7 @@ class App
         user_hash[k.to_sym] = v
       end
 
-      new_user = user_repo.create(user_hash)
+      new_user = with_email_conflict { user_repo.create(user_hash) }
 
       UserMailer.confirmation_email(new_user)
       response.headers['Location'] =
@@ -73,7 +73,7 @@ class App
       errors = UserContract.new.call(user_hash).errors(full: true).to_h
 
       if errors.empty?
-        updated_user = user_repo.update(user[:id], user_params)
+        updated_user = with_email_conflict { user_repo.update(user[:id], user_params) }
         status :ok
         { data: public_user(updated_user) }.to_json
       else
@@ -115,12 +115,20 @@ class App
   end
 
   def user_params
-    attrs = params[:data]&.slice(:email,
-                                :name,
-                                :role,
-                                :confirmation_redirect_url) || {}
-    attrs[:email] = attrs[:email].downcase if attrs[:email].is_a?(String)
-    attrs
+    permitted = params[:data]&.slice(:email,
+                                     :name,
+                                     :role,
+                                     :confirmation_redirect_url) || {}
+    permitted[:email] = permitted[:email].strip.downcase if permitted[:email].is_a?(String)
+    permitted
+  end
+
+  # The unique index on LOWER(email) is the source of truth; a duplicate that
+  # slips past any pre-check (e.g. a concurrent registration) becomes a 409.
+  def with_email_conflict
+    yield
+  rescue ROM::SQL::UniqueConstraintError, Sequel::UniqueConstraintViolation
+    halt(409, { error: { message: 'Email has already been taken.' } }.to_json)
   end
 
   def user_repo
