@@ -115,10 +115,12 @@ class App
   end
 
   def user_params
-    params[:data]&.slice(:email,
-                         :name,
-                         :role,
-                         :confirmation_redirect_url) || {}
+    attrs = params[:data]&.slice(:email,
+                                :name,
+                                :role,
+                                :confirmation_redirect_url) || {}
+    attrs[:email] = attrs[:email].downcase if attrs[:email].is_a?(String)
+    attrs
   end
 
   def user_repo
