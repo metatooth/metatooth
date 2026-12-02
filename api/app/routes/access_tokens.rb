@@ -18,13 +18,8 @@ class App
     if user.nil?
       status 404
     elsif user.authenticate(login_params[:password])
-      previous = access_token_repo.query(user_id: user[:id],
-                                         api_key_id: api_key[:id]).first
-      access_token_repo.delete(previous[:id]) if previous
-
-      access_token = access_token_repo.create(user_id: user[:id],
-                                              api_key_id: api_key[:id])
-      token = access_token_repo.generate(access_token[:id])
+      _access_token, token = access_token_repo.replace(user_id: user[:id],
+                                                       api_key_id: api_key[:id])
 
       status 201
       { data: { token:, user: { id: user[:id] } }, status: :created }

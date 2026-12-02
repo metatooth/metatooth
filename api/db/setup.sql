@@ -48,6 +48,10 @@ CREATE TABLE IF NOT EXISTS access_tokens (
   deleted_at TIMESTAMP
 );
 
+-- At most one active token per user and API key (see AccessTokenRepo#replace).
+CREATE UNIQUE INDEX IF NOT EXISTS access_tokens_active_pair_idx
+  ON access_tokens (user_id, api_key_id) WHERE deleted = FALSE;
+
 -- Create addresses table
 CREATE TABLE IF NOT EXISTS addresses (
   id SERIAL PRIMARY KEY,
