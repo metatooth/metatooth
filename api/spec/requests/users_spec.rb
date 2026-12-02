@@ -161,7 +161,7 @@ RSpec.describe 'Users', type: :request do
 
           it 'leaves other columns untouched' do
             row = user_repo.by_id(b.id)
-            expect(row.to_h.slice(:email, :locator, :deleted))
+            expect(row.attributes.slice(:email, :locator, :deleted))
               .to eq(b.to_h.slice(:email, :locator, :deleted))
           end
         end
