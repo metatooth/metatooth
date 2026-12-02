@@ -112,6 +112,7 @@ class App
     @accepted_media_types ||= {
       '*/*' => :metaspace_json_v1,
       'application/*' => :metaspace_json_v1,
+      'application/json' => :metaspace_json_v1,
       'application/vnd.metaspace.v1+json' => :metaspace_json_v1
     }
   end
