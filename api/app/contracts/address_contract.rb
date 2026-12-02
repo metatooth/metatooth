@@ -3,8 +3,8 @@
 # Validation of an address
 class AddressContract < Dry::Validation::Contract
   register_macro(:state) do
-    key.failure('must_be_a_valid_state_code') if value.is_a?(String) &&
-                                                 !value.match?(/\A[A-Z]{2}\z/)
+    key.failure('must_be_a_valid_state_code') unless value.is_a?(String) &&
+                                                    value.match?(/\A[A-Z]{2}\z/)
   end
 
   register_macro(:zip) do |macro:|
