@@ -75,6 +75,12 @@ $ TEST_DATABASE_URL=postgres://metatooth:metatooth@localhost/metatooth_test bund
 
 For local development set `PUBLIC_API_URL=http://localhost:9393` in `.env`.
 
+### password-reset redirects
+
+| Variable                   | Default | Purpose |
+|----------------------------|---------|---------|
+| `TRUSTED_REDIRECT_ORIGINS` | (empty) | Comma-separated origins (`https://app.metatooth.com,http://localhost:3000`) that `reset_password_redirect_url` may point at. The reset token is appended to this URL, so anything else is rejected with 422. Empty trusts nothing, so password resets are disabled until it is set. |
+
 ### serve with hot reload at localhost:9393
 
 ```

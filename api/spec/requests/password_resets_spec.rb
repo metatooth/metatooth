@@ -56,6 +56,22 @@ RSpec.describe 'PasswordResets', type: :request do
       end
     end
 
+    context 'with an untrusted redirect URL' do
+      let(:params) do
+        { data: { email: john[:email],
+                  reset_password_redirect_url: 'https://evil.example/steal' } }
+      end
+      before { post '/password_resets', params }
+
+      it 'returns HTTP status 422' do
+        expect(last_response.status).to eq 422
+      end
+
+      it 'does not issue a reset token' do
+        expect(UserRepo.new(MAIN_CONTAINER).by_id(john[:id])[:reset_password_token]).to be_nil
+      end
+    end
+
     context 'with nonexistent user' do
       let(:params) { { data: { email: 'fake@example.com' } } }
       before { post '/password_resets', params }
@@ -77,6 +93,30 @@ RSpec.describe 'PasswordResets', type: :request do
           expect(subject).to redirect_to(
             "http://example.com?some=params&reset_token=#{token}"
           )
+        end
+      end
+      context 'with redirect URL containing a fragment' do
+        let(:user) do
+          Factory[:user, :reset_password,
+                  reset_password_redirect_url: 'https://app.example/reset#form']
+        end
+        let(:john) { User.new(user.to_h) }
+
+        it 'puts the token in the query and keeps the fragment' do
+          expect(subject).to redirect_to(
+            "https://app.example/reset?reset_token=#{john[:reset_password_token]}#form"
+          )
+        end
+      end
+      context 'with a stored redirect URL that is not trusted' do
+        let(:user) do
+          Factory[:user, :reset_password,
+                  reset_password_redirect_url: 'https://evil.example/']
+        end
+        let(:john) { User.new(user.to_h) }
+
+        it 'returns HTTP status 404 and does not redirect' do
+          expect(subject.status).to eq 404
         end
       end
       context 'with redirect URL not containing any parameters' do

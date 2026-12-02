@@ -21,6 +21,7 @@ unless ENV['CI'] || test_db.end_with?('_test')
 end
 
 ENV['DATABASE_URL'] = test_url
+ENV['TRUSTED_REDIRECT_ORIGINS'] = 'http://example.com,https://app.example'
 
 require_relative '../init'
 

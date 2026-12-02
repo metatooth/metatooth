@@ -11,11 +11,15 @@ RSpec.describe 'Data integrity', type: :request do
   let(:plans) { MAIN_CONTAINER.relations[:plans] }
   let(:revisions) { MAIN_CONTAINER.relations[:revisions] }
 
+  # One active token per user and API key, so build the headers once per user.
   def user_headers(user)
-    access = Factory[:access_token, api_key_id: key.id, user_id: user.id]
-    token = AccessTokenRepo.new(MAIN_CONTAINER).generate(access.id)
-    { 'HTTP_AUTHORIZATION' =>
-      "Metaspace-Token api_key=#{key_str}, access_token=#{user.id}:#{token}" }
+    @user_headers ||= {}
+    @user_headers[user.id] ||= begin
+      access = Factory[:access_token, api_key_id: key.id, user_id: user.id]
+      token = AccessTokenRepo.new(MAIN_CONTAINER).generate(access.id)
+      { 'HTTP_AUTHORIZATION' =>
+        "Metaspace-Token api_key=#{key_str}, access_token=#{user.id}:#{token}" }
+    end
   end
 
   describe 'POST /plans' do

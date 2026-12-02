@@ -20,7 +20,9 @@ class App
   get '/password_resets/:token' do
     reset = PasswordReset.new(reset_token: params[:token])
     resource_not_found unless reset.user
-    redirect(reset.redirect_url, 303)
+    url = reset.redirect_url
+    resource_not_found unless url
+    redirect(url, 303)
   end
 
   post '/password_resets' do

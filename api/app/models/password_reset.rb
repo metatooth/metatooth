@@ -15,15 +15,7 @@ class PasswordReset
   end
 
   def errors
-    errors = []
-    if updating
-      errors.append('password must be present') if blank?(password)
-    else
-      errors.append('email must be present') if blank?(email)
-      errors.append('reset_password_redirect_url must be present') if blank?(reset_password_redirect_url)
-    end
-
-    errors
+    updating ? update_errors : create_errors
   end
 
   def initialize(params)
@@ -35,7 +27,11 @@ class PasswordReset
     self.password = params[:password]
   end
 
+  # @return [String, nil] the stored redirect URL with the token added, or
+  #   nil if the stored URL is not (or is no longer) a trusted origin
   def redirect_url
+    return nil unless TrustedRedirect.trusted?(user[:reset_password_redirect_url])
+
     build_redirect_url
   end
 
@@ -56,12 +52,30 @@ class PasswordReset
     else
       return false if blank?(email)
       return false if blank?(reset_password_redirect_url)
+      return false unless TrustedRedirect.trusted?(reset_password_redirect_url)
     end
 
     true
   end
 
   private
+
+  def update_errors
+    blank?(password) ? ['password must be present'] : []
+  end
+
+  def create_errors
+    errors = []
+    errors.append('email must be present') if blank?(email)
+    errors.concat(redirect_url_errors)
+  end
+
+  def redirect_url_errors
+    return ['reset_password_redirect_url must be present'] if blank?(reset_password_redirect_url)
+    return [] if TrustedRedirect.trusted?(reset_password_redirect_url)
+
+    ['reset_password_redirect_url must be a trusted URL']
+  end
 
   def blank?(str)
     str.nil? || str.empty?
@@ -101,13 +115,14 @@ class PasswordReset
     @user_repo ||= UserRepo.new(MAIN_CONTAINER)
   end
 
+  # Adds the token to the query string, keeping any existing parameters and
+  # the fragment (so "https://app/reset#form" becomes
+  # "https://app/reset?reset_token=...#form").
   def build_redirect_url
-    url = user[:reset_password_redirect_url]
-    query_params = Rack::Utils.parse_query(URI(url).query)
-    if query_params.any?
-      "#{url}&reset_token=#{reset_token}"
-    else
-      "#{url}?reset_token=#{reset_token}"
-    end
+    uri = URI(user[:reset_password_redirect_url])
+    query = URI.decode_www_form(uri.query.to_s)
+    query << ['reset_token', reset_token]
+    uri.query = URI.encode_www_form(query)
+    uri.to_s
   end
 end
