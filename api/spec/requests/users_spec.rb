@@ -150,6 +150,20 @@ RSpec.describe 'Users', type: :request do
           it 'updates the record in the database' do
             expect(user_repo.by_id(b.id)[:name]).to eq('Bobby')
           end
+
+          it 'advances updated_at' do
+            expect(user_repo.by_id(b.id)[:updated_at]).to be > b.updated_at
+          end
+        end
+
+        context 'when only the name is submitted' do
+          let(:params) { { name: 'Bobby' } }
+
+          it 'leaves other columns untouched' do
+            row = user_repo.by_id(b.id)
+            expect(row.to_h.slice(:email, :locator, :deleted))
+              .to eq(b.to_h.slice(:email, :locator, :deleted))
+          end
         end
 
         context 'with invalid parameters' do

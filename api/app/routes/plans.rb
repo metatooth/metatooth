@@ -73,7 +73,7 @@ class App
       errors = PlanContract.new.call(plan_hash).errors(full: true).to_h
 
       if errors.empty?
-        updated_plan = plan_repo.update(plan.id, plan_hash)
+        updated_plan = plan_repo.update(plan.id, plan_params)
 
         status :ok
         { data: updated_plan.to_h }.to_json

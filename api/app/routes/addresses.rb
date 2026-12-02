@@ -86,7 +86,7 @@ class App
       errors = AddressContract.new.call(address_hash).errors(full: true).to_h
 
       if errors.empty?
-        updated_address = address_repo.update(address.id, address_hash)
+        updated_address = address_repo.update(address.id, address_params)
         status :ok
         { data: updated_address.to_h }.to_json
       else

@@ -65,7 +65,7 @@ class App
       errors = ProductContract.new.call(product_hash).errors(full: true).to_h
 
       if errors.empty?
-        updated_product = product_repo.update(product.id, product_hash)
+        updated_product = product_repo.update(product.id, product_params)
         status :ok
         { data: updated_product.to_h }.to_json
       else

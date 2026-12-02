@@ -74,8 +74,8 @@ class App
       errors = OrderContract.new.call(order_hash).errors(full: true).to_h
 
       if errors.empty?
-        order_hash = OrderContract.coerce_timestamps(order_hash)
-        updated_order = order_repo.update(order.id, order_hash)
+        changes = OrderContract.coerce_timestamps(order_params.to_h.transform_keys(&:to_sym))
+        updated_order = order_repo.update(order.id, changes)
         status :ok
         { data: updated_order.to_h }.to_json
       else

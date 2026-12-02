@@ -67,7 +67,7 @@ class App
       errors = RevisionContract.new.call(revision_hash).errors(full: true).to_h
 
       if errors.empty?
-        updated_revision = revision_repo.update(revision.id, revision_hash)
+        updated_revision = revision_repo.update(revision.id, revision_params)
         status :ok
         { data: updated_revision.to_h }.to_json
       else

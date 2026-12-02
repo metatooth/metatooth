@@ -73,7 +73,7 @@ class App
       errors = UserContract.new.call(user_hash).errors(full: true).to_h
 
       if errors.empty?
-        updated_user = user_repo.update(user[:id], user_hash)
+        updated_user = user_repo.update(user[:id], user_params)
         status :ok
         { data: public_user(updated_user) }.to_json
       else
