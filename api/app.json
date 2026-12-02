@@ -1,0 +1,14 @@
+{
+  "buildpacks": [
+    { "url": "heroku/ruby" }
+  ],
+  "environments": {
+    "test": {
+      "addons": ["heroku-postgresql:in-dyno"],
+      "scripts": {
+        "test-setup": "gem install rubocop",
+        "test": "bundle exec rubocop . && TEST_DATABASE_URL=$DATABASE_URL bundle exec rspec"
+      }
+    }
+  }
+}
