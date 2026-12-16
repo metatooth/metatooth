@@ -39,7 +39,7 @@ class PasswordReset
     self.updating = true
     (!user.nil? &&
      valid? &&
-     user_repo.complete_password_reset(user[:id], password))
+     user_repo.complete_password_reset(reset_token, password, TOKEN_LIFETIME))
   end
 
   def user

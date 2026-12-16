@@ -18,12 +18,20 @@ class UserRepo < ROM::Repository[:users]
     users.active.map_to(User).where(reset_password_token: token).one!
   end
 
-  def complete_password_reset(id, password)
-    update(id,
-           password_digest: BCrypt::Password.create(password),
-           reset_password_token: nil,
-           reset_password_sent_at: nil,
-           reset_password_redirect_url: nil)
+  # Consumes +token+ and sets the password in one conditional UPDATE, so two
+  # concurrent requests cannot both succeed with the same token.
+  #
+  # @param lifetime [Numeric] seconds a token stays valid after being sent
+  # @return [Boolean] false if the token is unknown, used, superseded or expired
+  def complete_password_reset(token, password, lifetime)
+    return false if token.to_s.empty?
+
+    oldest = Time.now - lifetime
+    users.dataset
+         .where(reset_password_token: token, deleted: false)
+         .where { reset_password_sent_at >= oldest }
+         .update(password_reset_changes(password))
+         .positive?
   end
 
   def confirm(id)
@@ -53,5 +61,15 @@ class UserRepo < ROM::Repository[:users]
 
   def query(conditions)
     users.active.where(conditions).to_a
+  end
+
+  private
+
+  def password_reset_changes(password)
+    { password_digest: BCrypt::Password.create(password),
+      reset_password_token: nil,
+      reset_password_sent_at: nil,
+      reset_password_redirect_url: nil,
+      updated_at: Time.now }
   end
 end

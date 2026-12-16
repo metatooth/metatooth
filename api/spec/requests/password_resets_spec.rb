@@ -193,6 +193,22 @@ RSpec.describe 'PasswordResets', type: :request do
         expect(user_repo.by_id(user.id).authenticate('password')).to eq true
       end
     end
+    context 'when the token was already used' do
+      let(:user) { Factory[:user, :reset_password] }
+      let(:token) { user.reset_password_token }
+
+      before { put "/password_resets/#{token}", data: { password: 'first_pw' } }
+
+      it 'rejects a second use and keeps the first password' do
+        put "/password_resets/#{token}", data: { password: 'second_pw' }
+        expect(last_response.status).to eq 404
+        expect(user_repo.by_id(user.id).authenticate('first_pw')).to eq true
+      end
+
+      it 'updates no rows when the repo is asked to reuse the token' do
+        expect(user_repo.complete_password_reset(token, 'second_pw', 3600)).to eq false
+      end
+    end
     context 'with a token but no recorded send time' do
       let(:user) do
         Factory[:user, :reset_password, reset_password_sent_at: nil]

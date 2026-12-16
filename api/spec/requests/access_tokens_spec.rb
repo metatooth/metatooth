@@ -43,6 +43,22 @@ RSpec.describe 'Access Tokens', type: :request do
         end
       end
 
+      [{ email: 123, password: 'password' },
+       { email: 'a@b.test', password: 123 },
+       { email: 'a@b.test', password: true }].each do |creds|
+        context "with non-string credentials #{creds}" do
+          let(:params) { { data: creds }.to_json }
+          let(:headers) do
+            { 'HTTP_AUTHORIZATION' => "Metaspace-Token api_key=#{key_str}",
+              'CONTENT_TYPE' => 'application/json' }
+          end
+
+          it 'returns 422 Unprocessable Entity' do
+            expect(last_response.status).to eq 422
+          end
+        end
+      end
+
       context 'with nonexistent user' do
         let(:params) { { data: { email: 'unknown', password: 'fake' } } }
 

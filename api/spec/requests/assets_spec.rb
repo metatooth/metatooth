@@ -134,6 +134,20 @@ RSpec.describe 'Assets', type: :request do
         end
       end
 
+      context 'when the asset is deleted after it was read' do
+        let(:params) { { mime_type: 'model/stl' } }
+
+        it 'does not resurrect it' do
+          # Only submitted fields are written, so `deleted` is never touched.
+          asset_repo.update(b.id, mime_type: 'model/stl')
+          asset_repo.delete(b.id)
+          asset_repo.update(b.id, params)
+
+          row = MAIN_CONTAINER.relations[:assets].where(id: b.id).one
+          expect(row[:deleted]).to be true
+        end
+      end
+
       context 'with invalid parameters' do
         let(:params) { { url: '' } }
 

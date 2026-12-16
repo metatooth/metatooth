@@ -23,8 +23,11 @@ class App
   end
 
   post '/users' do
+    password = (params[:data] || {})[:password]
+    unprocessable_entity!(['password must be a string']) unless password.nil? || password.is_a?(String)
+
     user = User.new(user_params)
-    user.password = (params[:data] || {})[:password]
+    user.password = password
 
     errors = UserContract.new.call(user.attributes).errors(full: true).to_h
 

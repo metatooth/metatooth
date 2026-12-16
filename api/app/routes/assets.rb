@@ -67,7 +67,7 @@ class App
       errors = AssetContract.new.call(asset_hash).errors(full: true).to_h
 
       if errors.empty?
-        updated_asset = asset_repo.update(asset.id, asset_hash)
+        updated_asset = asset_repo.update(asset.id, asset_params.to_h.transform_keys(&:to_sym))
         status :ok
         { data: updated_asset.to_h }.to_json
       else

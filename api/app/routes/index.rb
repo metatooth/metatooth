@@ -38,6 +38,9 @@ class App
 
     acceptable?
 
+    # Bodies are JSON unless a route says otherwise (see the text routes).
+    content_type :json
+
     target = request.path_info.split('/')[1]
     pass if target.nil?
     pass if %w[commit password_resets user_confirmations version].include?(target)
@@ -91,6 +94,7 @@ class App
   end
 
   get '/' do
+    content_type :text
     'OK'
   end
 

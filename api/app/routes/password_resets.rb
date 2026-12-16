@@ -42,6 +42,9 @@ class App
 
     if reset.update
       halt(204)
+    elsif reset.errors.empty?
+      # Valid input, but the token was consumed or superseded meanwhile.
+      resource_not_found
     else
       unprocessable_entity!(reset.errors)
     end

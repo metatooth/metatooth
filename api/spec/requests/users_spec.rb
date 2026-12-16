@@ -284,6 +284,20 @@ RSpec.describe 'Users', type: :request do
           end
         end
 
+        [123, true].each do |bad_password|
+          context "with a non-string password #{bad_password}" do
+            # JSON keeps the type; form encoding would stringify it.
+            let(:params) do
+              { data: { email: 'typed@example.com', name: 'T', password: bad_password } }.to_json
+            end
+            let(:headers) { super().merge('CONTENT_TYPE' => 'application/json') }
+
+            it 'returns HTTP status 422' do
+              expect(last_response.status).to eq 422
+            end
+          end
+        end
+
         context 'with valid parameters' do
           let(:params) do
             { data: { email: 'someone@example.com',

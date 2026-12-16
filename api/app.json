@@ -6,7 +6,7 @@
     "test": {
       "addons": ["heroku-postgresql:in-dyno"],
       "scripts": {
-        "test-setup": "gem install rubocop",
+        "test-setup": "gem install rubocop && psql \"$DATABASE_URL\" -v ON_ERROR_STOP=1 -f db/setup.sql",
         "test": "bundle exec rubocop . && TEST_DATABASE_URL=$DATABASE_URL bundle exec rspec"
       }
     }

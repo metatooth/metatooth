@@ -30,7 +30,8 @@ RSpec.describe PartialUpdate do
 
     it 'keeps the admin type through each partial operation' do
       repo.init_password_reset(user.id, 'http://example.com')
-      repo.complete_password_reset(user.id, 'new_password')
+      token = row(:users, user.id)[:reset_password_token]
+      repo.complete_password_reset(token, 'new_password', 3600)
       repo.delete(user.id)
 
       expect(row(:users, user.id)[:type]).to eq 'Admin'
