@@ -1,0 +1,12 @@
+AllCops:
+  NewCops: enable
+  # The installed RuboCop (1.36) predates Ruby 3.3 and rejects it as a target.
+  # Raise this to 3.3 when RuboCop is upgraded.
+  TargetRubyVersion: 3.2
+Metrics/BlockLength:
+  Exclude:
+    - 'spec/**/*.rb'
+# Sinatra route files reopen `class App` and are mostly route blocks.
+Metrics/ClassLength:
+  Exclude:
+    - 'app/routes/**/*.rb'
