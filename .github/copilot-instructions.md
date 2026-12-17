@@ -11,6 +11,7 @@ This repository is an infrastructure monorepo managing containerized WordPress d
 ## Code Review Guidelines
 
 ### Ansible Playbooks
+
 - Validate YAML syntax and proper indentation (2 spaces)
 - Check for hardcoded secrets - use Ansible vault or environment variables
 - Ensure handlers are defined when using `notify`
@@ -18,22 +19,26 @@ This repository is an infrastructure monorepo managing containerized WordPress d
 - Check that file paths use variables from inventory/group_vars
 
 ### Docker Compose
+
 - Verify service names are unique across the monorepo
 - Check volume mounts and network configurations
 - Ensure container names follow the pattern: `{service}-{site}-1`
 - Validate environment variable references match `.env` template
 
 ### Nginx Configuration
+
 - Check upstream server references match Docker service ports
 - Verify SSL certificate paths for balancer configs
 - Ensure proper proxy headers (X-Real-IP, X-Forwarded-For, X-Forwarded-Proto)
 
 ### Shell Scripts (build.sh)
+
 - Validate proper error handling with `set -e`
 - Check git operations use correct branch variables
 - Verify staging paths follow `/tmp/{domain}.com/` pattern
 
 ### Makefiles
+
 - Ensure phony targets are declared
 - Validate dependency chains (setup → build → deploy)
 - Check environment variable defaults are appropriate
