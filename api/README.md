@@ -100,8 +100,10 @@ $ TEST_DATABASE_URL=postgres://metatooth:metatooth@localhost/metatooth_test bund
 | ---------------- | --------------------------- | ------------------------------------------------------------------------- |
 | `PUBLIC_API_URL` | `https://api.metatooth.com` | Origin used for links in confirmation, password-reset and product e-mails |
 | `MAIL_FROM`      | `noreply@metatooth.com`     | Sender address                                                            |
-| `SMTP_HOST`      | (empty)                     | SMTP server (no authentication). Empty leaves Pony's default delivery     |
+| `SMTP_HOST`      | (empty)                     | SMTP server. Empty leaves Pony's default delivery                         |
 | `SMTP_PORT`      | `25`                        | SMTP port, used with `SMTP_HOST`                                          |
+| `SMTP_USER`      | (empty)                     | SMTP login. When set, log in over STARTTLS                                |
+| `SMTP_PASSWORD`  | (empty)                     | SMTP password, required with `SMTP_USER`                                  |
 
 For local development set `PUBLIC_API_URL=http://localhost:9393` in `.env`.
 
@@ -128,6 +130,31 @@ DROP DATABASE
 postgres=# \q
 $ heroku pg:pull SOURCE postgres://metaspace@localhost/metaspace_development
 ```
+
+## Deployment
+
+`deploy/` puts the API at https://api.metatooth.com: nginx on the balancer, the
+container on the app server and PostgreSQL on the database server. Copy
+`deploy/ansible/inventory.sample`, fill it in and keep it out of this repo.
+
+```bash
+$ cd deploy
+$ export ANSIBLE_INVENTORY=/path/to/inventory
+$ make database   # role, database, schema and nightly backup
+$ make certs      # TLS certificate, needed before the first deploy
+$ make deploy     # build the image locally, ship it and configure nginx
+```
+
+`make deploy` deploys the working tree; set `METATOOTH_API_BRANCH` to deploy a
+branch or tag instead. Create a client API key on the app server:
+
+```bash
+$ cd ~/metatooth-api && sudo docker compose exec api bundle exec rake admin:generate_key
+```
+
+`make database` loads `db/setup.sql`, which creates what is missing but does not
+alter existing tables. Backups stay on the database server, in
+`/var/backups/metatooth-api`, for 14 days.
 
 ## License
 

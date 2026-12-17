@@ -6,13 +6,12 @@ require_relative '../../app/models/application_mailer'
 RSpec.describe ApplicationMailer do
   describe '.transport' do
     around do |example|
-      saved = ENV.to_h.slice('SMTP_HOST', 'SMTP_PORT')
-      ENV.delete('SMTP_HOST')
-      ENV.delete('SMTP_PORT')
+      names = %w[SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASSWORD]
+      saved = ENV.to_h.slice(*names)
+      names.each { |name| ENV.delete(name) }
       example.run
     ensure
-      ENV.delete('SMTP_HOST')
-      ENV.delete('SMTP_PORT')
+      names.each { |name| ENV.delete(name) }
       ENV.update(saved)
     end
 
@@ -32,6 +31,18 @@ RSpec.describe ApplicationMailer do
       ENV['SMTP_PORT'] = '1025'
 
       expect(described_class.transport[:via_options][:port]).to eq(1025)
+    end
+
+    it 'logs in over STARTTLS when SMTP_USER is set' do
+      ENV['SMTP_HOST'] = 'mail.example'
+      ENV['SMTP_PORT'] = '587'
+      ENV['SMTP_USER'] = 'sender'
+      ENV['SMTP_PASSWORD'] = 'secret'
+
+      expect(described_class.transport[:via_options])
+        .to eq(address: 'mail.example', port: 587, user_name: 'sender',
+               password: 'secret', authentication: :login,
+               enable_starttls_auto: true)
     end
   end
 end
