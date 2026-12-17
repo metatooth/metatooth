@@ -22,6 +22,34 @@ $ bundle config set --local path 'vendor/bundle'
 $ bundle install
 ```
 
+### Docker Compose
+
+Runs the API, PostgreSQL and [Mailpit](https://mailpit.axllent.org), with no
+local Ruby or PostgreSQL needed. For development only.
+
+```bash
+$ docker compose up --build -d
+$ docker compose exec api bundle exec rake admin:generate_key   # prints id:key
+```
+
+The API is at http://localhost:9393. Send the key as
+`Authorization: Metaspace-Token api_key=<id>:<key>`. Outgoing e-mail is not
+delivered; read it at http://localhost:8025.
+
+The source is copied into the image, so run `docker compose up --build -d`
+again after changing code.
+
+Run the specs and RuboCop against a throwaway database:
+
+```bash
+$ docker compose --profile test run --rm --build test
+$ docker compose --profile test run --rm test bundle exec rubocop
+$ docker compose --profile test down
+```
+
+`db/setup.sql` is loaded only when the database volume is empty. To start over
+(this deletes the local data), run `docker compose down -v`.
+
 ### initialize database & environment variables
 
 #### Option 1: Docker
@@ -72,6 +100,8 @@ $ TEST_DATABASE_URL=postgres://metatooth:metatooth@localhost/metatooth_test bund
 | ---------------- | --------------------------- | ------------------------------------------------------------------------- |
 | `PUBLIC_API_URL` | `https://api.metatooth.com` | Origin used for links in confirmation, password-reset and product e-mails |
 | `MAIL_FROM`      | `noreply@metatooth.com`     | Sender address                                                            |
+| `SMTP_HOST`      | (empty)                     | SMTP server (no authentication). Empty leaves Pony's default delivery     |
+| `SMTP_PORT`      | `25`                        | SMTP port, used with `SMTP_HOST`                                          |
 
 For local development set `PUBLIC_API_URL=http://localhost:9393` in `.env`.
 
