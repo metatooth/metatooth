@@ -96,19 +96,19 @@ $ TEST_DATABASE_URL=postgres://metatooth:metatooth@localhost/metatooth_test bund
 
 ### e-mail settings (optional)
 
-| Variable         | Default                      | Purpose                                      |
-|------------------|------------------------------|----------------------------------------------|
-| `PUBLIC_API_URL` | `https://api.metatooth.com`  | Origin used for links in confirmation, password-reset and product e-mails |
-| `MAIL_FROM`      | `noreply@metatooth.com`      | Sender address                               |
-| `SMTP_HOST`      | (empty)                      | SMTP server (no authentication). Empty leaves Pony's default delivery |
-| `SMTP_PORT`      | `25`                         | SMTP port, used with `SMTP_HOST`             |
+| Variable         | Default                     | Purpose                                                                   |
+| ---------------- | --------------------------- | ------------------------------------------------------------------------- |
+| `PUBLIC_API_URL` | `https://api.metatooth.com` | Origin used for links in confirmation, password-reset and product e-mails |
+| `MAIL_FROM`      | `noreply@metatooth.com`     | Sender address                                                            |
+| `SMTP_HOST`      | (empty)                     | SMTP server (no authentication). Empty leaves Pony's default delivery     |
+| `SMTP_PORT`      | `25`                        | SMTP port, used with `SMTP_HOST`                                          |
 
 For local development set `PUBLIC_API_URL=http://localhost:9393` in `.env`.
 
 ### password-reset redirects
 
-| Variable                   | Default | Purpose |
-|----------------------------|---------|---------|
+| Variable                   | Default | Purpose                                                                                                                                                                                                                                                                             |
+| -------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `TRUSTED_REDIRECT_ORIGINS` | (empty) | Comma-separated origins (`https://app.metatooth.com,http://localhost:3000`) that `reset_password_redirect_url` may point at. The reset token is appended to this URL, so anything else is rejected with 422. Empty trusts nothing, so password resets are disabled until it is set. |
 
 ### serve with hot reload at localhost:9393
