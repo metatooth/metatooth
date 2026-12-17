@@ -23,6 +23,15 @@ class ApplicationMailer
     ENV.fetch('PUBLIC_API_URL', DEFAULT_DOMAIN).chomp('/')
   end
 
+  # Delivery settings: SMTP to SMTP_HOST (port SMTP_PORT, default 25) when it is
+  # set, otherwise Pony's own default.
+  def self.transport
+    host = ENV.fetch('SMTP_HOST', '')
+    return {} if host.empty?
+
+    { via: :smtp, via_options: { address: host, port: Integer(ENV.fetch('SMTP_PORT', 25)) } }
+  end
+
   # @param assigns [Hash] values exposed to the template as instance variables
   def initialize(**assigns)
     @domain = self.class.domain
@@ -31,6 +40,6 @@ class ApplicationMailer
 
   def deliver(to:, subject:, template:)
     body = ERB.new(File.read("#{VIEWS}/#{template}.text.erb")).result(binding)
-    Pony.mail(to:, from: self.class.from, subject:, body:)
+    Pony.mail(to:, from: self.class.from, subject:, body:, **self.class.transport)
   end
 end

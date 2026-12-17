@@ -1,0 +1,86 @@
+# Local development only. The credentials here are throwaway values.
+name: metatooth-api
+
+x-postgres: &postgres
+  image: postgres:15
+  healthcheck:
+    # Over TCP: the temporary server that runs the init scripts only listens on
+    # the Unix socket, so this passes once the schema is loaded.
+    test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U metatooth"]
+    interval: 5s
+    timeout: 5s
+    retries: 10
+
+services:
+  db:
+    <<: *postgres
+    environment:
+      POSTGRES_USER: metatooth
+      POSTGRES_PASSWORD: metatooth
+      POSTGRES_DB: metatooth_development
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/setup.sql:/docker-entrypoint-initdb.d/setup.sql:ro
+
+  api:
+    build:
+      context: .
+      target: production
+    environment:
+      DATABASE_URL: postgres://metatooth:metatooth@db:5432/metatooth_development
+      PUBLIC_API_URL: http://localhost:9393
+      TRUSTED_REDIRECT_ORIGINS: http://localhost:9393
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+    ports:
+      - "127.0.0.1:9393:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    healthcheck:
+      # Without an Accept header the app answers 406.
+      test:
+        - CMD
+        - ruby
+        - -rnet/http
+        - -e
+        - >-
+          exit Net::HTTP.get_response(URI('http://127.0.0.1:3000/version'),
+          'Accept' => 'application/json').is_a?(Net::HTTPSuccess)
+      start_period: 10s
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "127.0.0.1:8025:8025"
+
+  db-test:
+    <<: *postgres
+    profiles: [test]
+    environment:
+      POSTGRES_USER: metatooth
+      POSTGRES_PASSWORD: metatooth
+      POSTGRES_DB: metatooth_test
+    tmpfs:
+      - /var/lib/postgresql/data
+    volumes:
+      - ./db/setup.sql:/docker-entrypoint-initdb.d/setup.sql:ro
+
+  test:
+    profiles: [test]
+    build:
+      context: .
+      target: test
+    environment:
+      TEST_DATABASE_URL: postgres://metatooth:metatooth@db-test:5432/metatooth_test
+    depends_on:
+      db-test:
+        condition: service_healthy
+
+volumes:
+  pgdata:
