@@ -1,15 +1,15 @@
-import pino from 'pino';
+import pino from "pino";
 
-const level = process.env.LOG_LEVEL || 'info';
+const level = process.env.LOG_LEVEL || "info";
 
 const logger = pino({
   level,
   transport: {
-    target: 'pino-pretty',
+    target: "pino-pretty",
     options: {
       colorize: true,
-      translateTime: 'SYS:standard',
-      ignore: 'pid,hostname',
+      translateTime: "SYS:standard",
+      ignore: "pid,hostname",
     },
   },
 });
