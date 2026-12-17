@@ -13,6 +13,6 @@ describe AddressContract, type: :dry_validation do
     it { is_expected.to validate(:zip5, :optional).macro_use?(zip: 5) }
     it { is_expected.to validate(:zip4, :optional).macro_use?(zip: 4) }
 
-    it { is_expected.to validate(:user_id, :required).filled(:int) }
+    it { is_expected.to validate(:user_id, :required).filled(:integer) }
   end
 end

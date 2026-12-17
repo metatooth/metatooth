@@ -25,6 +25,9 @@ ENV['TRUSTED_REDIRECT_ORIGINS'] = 'http://example.com,https://app.example'
 
 require_relative '../init'
 
+# Hashing at production cost dominates the run time of the specs.
+BCrypt::Engine.cost = BCrypt::Engine::MIN_COST
+
 Factory = ROM::Factory.configure do |config|
   config.rom = MAIN_CONTAINER
 end
