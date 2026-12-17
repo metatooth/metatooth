@@ -15,3 +15,13 @@ repos:
       - id: no-commit-to-branch
         args: ["--branch", "main"]
       - id: check-merge-conflict
+  - repo: local
+    hooks:
+      # Keep the version and file types in step with .github/workflows/integration.yaml
+      - id: prettier
+        name: prettier
+        entry: prettier --write
+        language: node
+        language_version: "24.11.0"
+        additional_dependencies: ["prettier@3.10.3"]
+        files: \.(js|md|html)$
