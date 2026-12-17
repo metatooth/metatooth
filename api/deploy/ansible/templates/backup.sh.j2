@@ -6,6 +6,6 @@ umask 077
 dir=/var/backups/metatooth-api
 file="${dir}/{{ db_name }}-$(date +%Y%m%d%H%M).dump"
 
-pg_dump -Fc -f "${file}.tmp" {{ db_name | quote }}
+pg_dump -p {{ pg_port }} -Fc -f "${file}.tmp" {{ db_name | quote }}
 mv "${file}.tmp" "$file"
 find "$dir" -name '*.dump' -mtime +14 -delete

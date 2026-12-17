@@ -1,5 +1,16 @@
 # Issue and renew the TLS certificate for the API on the balancers.
 # Uses site_domain and acme_email from the inventory.
+# A play that matches no hosts is skipped without failing.
+- hosts: localhost
+  gather_facts: false
+
+  tasks:
+    - name: Require the host groups
+      ansible.builtin.assert:
+        that:
+          - groups['balancers'] | default([]) | length > 0
+        fail_msg: The inventory needs hosts in [balancers].
+
 - hosts: balancers
 
   vars:

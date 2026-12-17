@@ -1,8 +1,22 @@
 # Adds the API's role, database and schema to the PostgreSQL server that is
 # already on the database host. Other databases are left alone. The server must
 # already listen on its public address with TLS on, and its firewall must let
-# db_client_cidr reach port 5432.
+# db_client_cidr reach db_port (default 5432).
+# A play that matches no hosts is skipped without failing.
+- hosts: localhost
+  gather_facts: false
+
+  tasks:
+    - name: Require the host groups
+      ansible.builtin.assert:
+        that:
+          - groups['database'] | default([]) | length > 0
+        fail_msg: The inventory needs hosts in [database].
+
 - hosts: database
+
+  vars:
+    pg_port: "{{ db_port | default(5432) }}"
 
   tasks:
     - name: Require database settings
@@ -26,6 +40,7 @@
       become_user: postgres
       no_log: true
       community.postgresql.postgresql_user:
+        login_port: "{{ pg_port }}"
         name: "{{ db_user }}"
         password: "{{ db_password }}"
 
@@ -33,6 +48,7 @@
       become: yes
       become_user: postgres
       community.postgresql.postgresql_db:
+        login_port: "{{ pg_port }}"
         name: "{{ db_name }}"
         owner: "{{ db_user }}"
         encoding: UTF8
@@ -41,6 +57,7 @@
       become: yes
       become_user: postgres
       community.postgresql.postgresql_privs:
+        login_port: "{{ pg_port }}"
         db: "{{ db_name }}"
         type: database
         roles: PUBLIC
@@ -50,7 +67,7 @@
     - name: Find pg_hba.conf
       become: yes
       become_user: postgres
-      ansible.builtin.command: psql -Atc 'SHOW hba_file'
+      ansible.builtin.command: psql -p {{ pg_port }} -Atc 'SHOW hba_file'
       register: hba_file
       changed_when: false
 
@@ -64,7 +81,7 @@
     - name: Reload PostgreSQL
       become: yes
       become_user: postgres
-      ansible.builtin.command: psql -Atc 'SELECT pg_reload_conf()'
+      ansible.builtin.command: psql -p {{ pg_port }} -Atc 'SELECT pg_reload_conf()'
       when: hba_line is changed
 
     # As the application role, so it owns the tables.
@@ -72,7 +89,7 @@
       ansible.builtin.command:
         cmd: >
           psql -X -v ON_ERROR_STOP=1 --single-transaction
-          -h 127.0.0.1 -U {{ db_user }} -d {{ db_name }}
+          -h 127.0.0.1 -p {{ pg_port }} -U {{ db_user }} -d {{ db_name }}
         stdin: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../../db/setup.sql') }}"
       environment:
         PGPASSWORD: "{{ db_password }}"

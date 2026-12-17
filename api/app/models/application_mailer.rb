@@ -25,7 +25,7 @@ class ApplicationMailer
 
   # Delivery settings: SMTP to SMTP_HOST (port SMTP_PORT, default 25) when it is
   # set, otherwise Pony's own default. Setting SMTP_USER (with SMTP_PASSWORD)
-  # logs in to the server over STARTTLS.
+  # logs in to the server, and only over STARTTLS.
   def self.transport
     host = ENV.fetch('SMTP_HOST', '')
     return {} if host.empty?
@@ -39,7 +39,7 @@ class ApplicationMailer
     return {} if user.empty?
 
     { user_name: user, password: ENV.fetch('SMTP_PASSWORD'),
-      authentication: :login, enable_starttls_auto: true }
+      authentication: :login, enable_starttls: true }
   end
   private_class_method :credentials
 

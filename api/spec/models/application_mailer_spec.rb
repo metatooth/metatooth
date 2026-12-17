@@ -42,7 +42,7 @@ RSpec.describe ApplicationMailer do
       expect(described_class.transport[:via_options])
         .to eq(address: 'mail.example', port: 587, user_name: 'sender',
                password: 'secret', authentication: :login,
-               enable_starttls_auto: true)
+               enable_starttls: true)
     end
   end
 end
