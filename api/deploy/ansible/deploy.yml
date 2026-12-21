@@ -1,7 +1,10 @@
 # Ship the image built by build.sh, run it, and point the balancer at it.
 # A play that matches no hosts is skipped without failing.
+# any_errors_fatal on the first two plays stops the run before the balancer
+# play points nginx at a backend that failed to deploy.
 - hosts: localhost
   gather_facts: false
+  any_errors_fatal: true
 
   tasks:
     - name: Require the host groups
@@ -12,6 +15,7 @@
         fail_msg: The inventory needs hosts in [servers] and [balancers].
 
 - hosts: servers
+  any_errors_fatal: true
 
   # Play vars outrank the inventory: this must never be another site's
   # directory, because stopping the service runs `docker compose down` there.
