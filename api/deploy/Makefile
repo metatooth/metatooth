@@ -12,14 +12,14 @@ check_inventory:
 
 # Issue/renew the TLS certificate on the balancers (run before first deploy).
 certs: check_inventory
-	ansible-playbook -i ${ANSIBLE_INVENTORY} ansible/certs.yml
+	ansible-playbook -i "${ANSIBLE_INVENTORY}" ansible/certs.yml
 
 # Create the role, database, schema and backup job on the database server.
 database: check_inventory
-	ansible-playbook -i ${ANSIBLE_INVENTORY} ansible/database.yml
+	ansible-playbook -i "${ANSIBLE_INVENTORY}" ansible/database.yml
 
 build:
 	./build.sh ${METATOOTH_API_BRANCH}
 
 deploy: check_inventory build
-	ansible-playbook -i ${ANSIBLE_INVENTORY} ansible/deploy.yml
+	ansible-playbook -i "${ANSIBLE_INVENTORY}" ansible/deploy.yml
