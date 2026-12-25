@@ -1,0 +1,148 @@
+# Ship the image built by build.sh, run it, and point the balancer at it.
+# A play that matches no hosts is skipped without failing.
+# any_errors_fatal on the first two plays stops the run before the balancer
+# play points nginx at a backend that failed to deploy.
+- hosts: localhost
+  gather_facts: false
+  any_errors_fatal: true
+
+  tasks:
+    - name: Require the host groups
+      ansible.builtin.assert:
+        that:
+          - groups['servers'] | default([]) | length > 0
+          - groups['balancers'] | default([]) | length > 0
+        fail_msg: The inventory needs hosts in [servers] and [balancers].
+
+- hosts: servers
+  any_errors_fatal: true
+
+  # Play vars outrank the inventory: this must never be another site's
+  # directory, because stopping the service runs `docker compose down` there.
+  vars:
+    app_dir: "/home/{{ ansible_user }}/metatooth-api"
+    src_dir: /tmp/metatooth-api/deployment
+
+  tasks:
+    - name: Require application settings
+      ansible.builtin.assert:
+        that:
+          - db_password | default('') | length > 0
+          - brevo_smtp_login | default('') | length > 0
+          - brevo_smtp_key | default('') | length > 0
+          - "'CHANGEME' not in brevo_smtp_login ~ brevo_smtp_key"
+        fail_msg: Set db_password, brevo_smtp_login and brevo_smtp_key in the inventory.
+
+    - name: Read the built version
+      ansible.builtin.set_fact:
+        app_version: "{{ lookup('ansible.builtin.file', src_dir ~ '/version') }}"
+
+    - name: Ensure {{ app_dir }} exists
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+
+    - name: Sync docker image
+      ansible.posix.synchronize:
+        src: "{{ src_dir }}/metatooth_api.tar.gz"
+        dest: "{{ app_dir }}/"
+
+    - name: Load docker image
+      become: yes
+      ansible.builtin.command:
+        cmd: docker load -i {{ app_dir }}/metatooth_api.tar.gz
+
+    - name: Install .env file
+      become: yes
+      ansible.builtin.template:
+        src: ./templates/dotenv.j2
+        dest: "{{ app_dir }}/.env"
+        owner: root
+        group: root
+        mode: '0600'
+      no_log: true
+
+    - name: Install docker-compose.yml
+      become: yes
+      ansible.builtin.template:
+        src: ./templates/docker-compose.yml.j2
+        dest: "{{ app_dir }}/docker-compose.yml"
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Install the service
+      become: yes
+      ansible.builtin.template:
+        src: ./templates/systemd-service.j2
+        dest: /etc/systemd/system/com.metatooth.dental-api.service
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Enable and restart the service
+      become: yes
+      ansible.builtin.systemd:
+        name: com.metatooth.dental-api
+        state: restarted
+        daemon_reload: yes
+        enabled: yes
+
+    - name: Wait for the API to answer
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ api_port }}/version"
+        headers:
+          Accept: application/json
+      register: version_check
+      until: >
+        version_check.status == 200 and
+        version_check.json.version == '9.' ~ app_version[:7]
+      retries: 30
+      delay: 2
+
+- hosts: balancers
+
+  tasks:
+    - name: Check for the certificate
+      become: yes
+      ansible.builtin.stat:
+        path: "/root/.acme.sh/{{ site_domain }}_ecc/fullchain.cer"
+      register: certificate
+
+    - name: Require the certificate
+      ansible.builtin.assert:
+        that: certificate.stat.exists
+        fail_msg: No certificate for {{ site_domain }}. Run `make certs` first.
+
+    - name: Install {{ site_domain }} config
+      become: yes
+      ansible.builtin.template:
+        src: ./templates/site-nginx.j2
+        dest: /etc/nginx/sites-available/api-metatooth-com
+        backup: yes
+
+    - name: Enable {{ site_domain }}
+      become: yes
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/api-metatooth-com
+        dest: /etc/nginx/sites-enabled/api-metatooth-com
+        state: link
+
+    # An earlier deploy left a second site for this name; its file is kept in
+    # sites-available.
+    - name: Disable the old {{ site_domain }} site
+      become: yes
+      ansible.builtin.file:
+        path: /etc/nginx/sites-enabled/api.metatooth.com
+        state: absent
+
+    - name: Validate nginx config
+      become: yes
+      ansible.builtin.command: nginx -t
+      changed_when: false
+
+    - name: Reload nginx
+      become: yes
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
