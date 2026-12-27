@@ -22,6 +22,7 @@
 
 import { Command } from "./Command.js";
 import { SaveAsCmd } from "./SaveAsCmd.js";
+import { saveSnapshot } from "./saveSnapshot.js";
 
 /**
  * Description: save command
@@ -39,33 +40,31 @@ SaveCmd.prototype = Object.assign(Object.create(Command.prototype), {
   isSaveCmd: true,
 
   execute: function () {
-    const modified = this.editor.modified;
-    const compName = this.editor.name;
-    const name = compName ? compName.name : undefined;
-    if (name === undefined || compName.name.match(/^\/assets\//)) {
-      const saveas = new SaveAsCmd(this.editor);
-      saveas.execute();
-    } else if (modified && modified.modified) {
-      const catalog = this.editor.$parent.catalog;
-
-      catalog
-        .retrieve(name)
-        .then((comp) => catalog.save(comp, name))
-        .then((ok) => {
-          if (ok) {
-            if (modified) modified.modified = false;
-            const comp = catalog.compMap.get(name);
-            this.editor.unidraw.clearHistory(comp);
-          } else {
-            const saveas = new SaveAsCmd(this.editor);
-            saveas.execute();
-          }
-        })
-        .catch((error) => {
-          console.log("save-cmd catch @ execute");
-          console.log(error);
-        });
+    const editor = this.editor;
+    const comp = editor.component;
+    if (!comp || editor.saving) {
+      return Promise.resolve();
     }
+
+    const name = editor.name ? editor.name.name : undefined;
+    if (name === undefined || name.match(/^\/assets\//)) {
+      return new SaveAsCmd(editor).execute();
+    }
+
+    if (!editor.modified || !editor.modified.modified) {
+      return Promise.resolve();
+    }
+
+    const catalog = editor.unidraw.catalog;
+
+    return saveSnapshot(editor, () => catalog.save(comp, name)).then(
+      ({ ok, failed }) => {
+        // The name cannot be overwritten, so save a new revision instead
+        if (!ok && !failed) {
+          return new SaveAsCmd(editor).execute();
+        }
+      },
+    );
   },
 });
 

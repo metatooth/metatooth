@@ -50,14 +50,11 @@ Object.assign(Catalog.prototype, {
   isCatalog: true,
 
   create: function (component, name) {
-    return new Promise((resolve, reject) => {
-      this.exportJson(component)
-        .then((json) => this.makeUri(json))
-        .then((resp) => this.upload(resp))
-        .then((data) => this.makeJson(data))
-        .then((json) => this.jsonCreate(json, name))
-        .then((resp) => resolve(resp));
-    });
+    return this.exportJson(component)
+      .then((json) => this.makeUri(json))
+      .then((resp) => this.upload(resp))
+      .then((data) => this.makeJson(data))
+      .then((json) => this.jsonCreate(json, name));
   },
 
   exists: function (name) {
@@ -88,27 +85,21 @@ Object.assign(Catalog.prototype, {
   },
 
   retrieve: function (name) {
-    return new Promise((resolve, reject) => {
-      if (!this.compMap.has(name)) {
-        HTTP.get(name)
-          .then((response) => this.parseData(response.data.data))
-          .then((object) => this.createComponent(name, object))
-          .then((comp) => resolve(comp));
-      } else {
-        resolve(this.compMap.get(name));
-      }
-    });
+    if (this.compMap.has(name)) {
+      return Promise.resolve(this.compMap.get(name));
+    }
+
+    return HTTP.get(name)
+      .then((response) => this.parseData(response.data.data))
+      .then((object) => this.createComponent(name, object));
   },
 
   save: function (component, name) {
-    return new Promise((resolve, reject) => {
-      this.exportJson(component)
-        .then((json) => this.makeUri(json))
-        .then((resp) => this.upload(resp))
-        .then((data) => this.makeJson(data))
-        .then((json) => this.jsonSave(json, name))
-        .then((resp) => resolve(resp));
-    });
+    return this.exportJson(component)
+      .then((json) => this.makeUri(json))
+      .then((resp) => this.upload(resp))
+      .then((data) => this.makeJson(data))
+      .then((json) => this.jsonSave(json, name));
   },
 
   valid: function (name, component) {
@@ -154,32 +145,26 @@ Object.assign(Catalog.prototype, {
       data.data.name = name;
     }
 
-    return HTTP.post(postpath, data)
-      .then((response) => {
-        const newname = postpath + "/" + response.data.data.locator;
-        const comp = this.compMap.get(name);
-        this.forget(comp);
-        this.compMap.set(newname, comp);
-        return true;
-      })
-      .catch((error) => {
-        return false;
-      });
+    return HTTP.post(postpath, data).then((response) => {
+      const newname = postpath + "/" + response.data.data.locator;
+      const comp = this.compMap.get(name);
+      this.forget(comp);
+      this.compMap.set(newname, comp);
+      return true;
+    });
   },
 
+  /**
+   * Overwrite a revision. Resolves to false if the name cannot be written
+   * to, and rejects if writing fails.
+   */
   jsonSave: function (data, name) {
     return this.writable(name).then((ok) => {
-      if (ok) {
-        return HTTP.put(name, data)
-          .then((response) => {
-            return true;
-          })
-          .catch((error) => {
-            return false;
-          });
-      } else {
+      if (!ok) {
         return false;
       }
+
+      return HTTP.put(name, data).then(() => true);
     });
   },
 
@@ -193,40 +178,47 @@ Object.assign(Catalog.prototype, {
         url = data.revisions[latest].location;
       }
 
-      const m = url.match(/\.\w+$/);
-      if (m[0] == ".stl") {
+      // The extension is in the path, not in any query string or fragment
+      const path = new URL(url, window.location.href).pathname;
+      const m = path.match(/\.\w+$/);
+      if (!m) {
+        reject(new Error("No file extension in " + url));
+      } else if (m[0] == ".stl") {
         const loader = new STLLoader();
-        loader.load(url, function (geometry) {
-          const material = new MeshPhongMaterial({
-            color: 0x00bbee,
-            specular: 0x2d2d2d,
-            shininess: 40,
-          });
+        loader.load(
+          url,
+          function (geometry) {
+            const material = new MeshPhongMaterial({
+              color: 0x00bbee,
+              specular: 0x2d2d2d,
+              shininess: 40,
+            });
 
-          const mesh = new Mesh(geometry, material);
-          mesh.name = "maxillary";
-          mesh.geometry.sourceUrl = url;
-          geometry.computeBoundingBox();
+            const mesh = new Mesh(geometry, material);
+            mesh.name = "maxillary";
+            mesh.geometry.sourceUrl = url;
+            geometry.computeBoundingBox();
 
-          const off = new Vector3();
-          geometry.boundingBox.getCenter(off);
-          mesh.position.x = -off.x;
-          mesh.position.y = -off.y;
-          mesh.position.z = -off.z;
+            const off = new Vector3();
+            geometry.boundingBox.getCenter(off);
+            mesh.position.x = -off.x;
+            mesh.position.y = -off.y;
+            mesh.position.z = -off.z;
 
-          const object = new Object3D();
-          object.name = "<MetatoothRoot>";
-          object.add(mesh);
+            const object = new Object3D();
+            object.name = "<MetatoothRoot>";
+            object.add(mesh);
 
-          resolve(object);
-        });
+            resolve(object);
+          },
+          undefined,
+          reject,
+        );
       } else if (m[0] == ".json") {
         const loader = new JSONLoader();
-        loader.load(url, function (object) {
-          resolve(object);
-        });
+        loader.load(url, resolve, undefined, reject);
       } else {
-        reject(new Error("Unknown file extension ", m[0]));
+        reject(new Error("Unknown file extension " + m[0]));
       }
     });
   },

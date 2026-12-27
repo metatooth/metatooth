@@ -21,6 +21,7 @@
  */
 
 import { Command } from "./Command.js";
+import { saveSnapshot } from "./saveSnapshot.js";
 
 /**
  * Description: save as command
@@ -38,28 +39,32 @@ SaveAsCmd.prototype = Object.assign(Object.create(Command.prototype), {
   isSaveAsCmd: true,
 
   execute: function () {
-    const comp = this.editor.component;
-    const namevar = this.editor.name;
+    const editor = this.editor;
+    const comp = editor.component;
+    const namevar = editor.name;
+    if (!comp || !namevar || editor.saving) {
+      return Promise.resolve();
+    }
+
     const oldname = namevar.name;
+    const catalog = editor.unidraw.catalog;
 
-    const modifvar = this.editor.modified;
-    const unidraw = this.editor.unidraw;
+    return saveSnapshot(editor, () => catalog.create(comp, oldname)).then(
+      ({ ok, current }) => {
+        if (!ok) {
+          return;
+        }
 
-    unidraw.catalog.create(comp, oldname).then((ok) => {
-      if (ok) {
-        modifvar.modified = false;
-        unidraw.clearHistory(comp);
-        const name = unidraw.catalog.name(comp);
+        const name = catalog.name(comp);
         namevar.name = name;
 
-        if (oldname.match(/^\/assets/)) {
+        // Reloading would lose any edit made since the save started
+        if (current && oldname.match(/^\/assets/)) {
           const arr = name.split("/");
           window.location.href = "?plan=" + arr[2];
         }
-      } else {
-        console.warn("save as -- not ok!");
-      }
-    });
+      },
+    );
   },
 });
 

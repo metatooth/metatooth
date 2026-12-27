@@ -70,11 +70,17 @@ export default {
   },
   methods: {
     clearHistory: function(comp) {
-      if (!this.histories.has(comp)) {
-        const history = this.histories.get(comp);
-
-        history.past.splice(0, history.past.length);
-        history.future.splice(0, history.future.length);
+      if (this.histories.has(comp)) {
+        this.histories.get(comp).clear();
+      }
+    },
+    latest: function(comp) {
+      return this.histories.has(comp) ?
+        this.histories.get(comp).latest() : undefined;
+    },
+    keepModified: function(comp) {
+      if (this.histories.has(comp)) {
+        this.histories.get(comp).keepModified();
       }
     },
     log: function(command) {
@@ -88,20 +94,13 @@ export default {
 
         const history = this.histories.get(comp);
 
-        history.future.splice(0, history.future.length);
-
         if (editor.modified && !editor.modified.modified) {
           const dirtycmd = new DirtyCmd(editor);
           dirtycmd.execute();
           command = new MacroCmd(editor, command, dirtycmd);
         }
 
-        history.past.unshift(command);
-
-        if (history.past.length > this.maxhistlen) {
-          history.past.splice(this.maxhistlen - 1,
-              history.past.length - this.maxhistlen);
-        }
+        history.push(command, this.maxhistlen);
       }
     },
     undo: function(component, n = 1) {

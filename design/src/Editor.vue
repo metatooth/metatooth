@@ -45,6 +45,18 @@
       </div>
     </div>
   </nav>
+  <div v-if="loadError || saveError" class="notification is-danger alert"
+       role="alert">
+    <span>{{ loadError || saveError }}</span>
+    <button v-if="loadError" type="button" class="button is-small"
+            @click="load()">
+      Retry
+    </button>
+    <button v-else type="button" class="button is-small"
+            @click="saveError = null">
+      Dismiss
+    </button>
+  </div>
   <div class="meta">
     <span>Design x Metatooth</span><br/>
     <span>r{{version}}</span><br/>
@@ -109,6 +121,9 @@ export default {
     return {
       assetUrl: null,
       component: null,
+      loadError: null,
+      saveError: null,
+      saving: false,
       commands: [
         {id: 'z', command: new UndoCmd(this), label: 'Undo', icon: 'undo',
           enabled: true},
@@ -144,13 +159,7 @@ export default {
   },
   watch: {
     uri: function( newVal, oldVal ) {
-      this.unidraw.catalog.retrieve(newVal)
-          .then((response) => {
-            this.component = response;
-            this.name = new ComponentNameVar(this.component,
-                this.unidraw.catalog);
-            this.modified = new ModifiedStatusVar(this.component, false);
-          });
+      this.load();
     },
     component: function( newVal, oldVal ) {
       document.body.style.cursor = 'default';
@@ -160,6 +169,23 @@ export default {
     this.tool = this.controls[0].tool;
   },
   methods: {
+    load: function() {
+      this.loadError = null;
+      document.body.style.cursor = 'wait';
+
+      this.unidraw.catalog.retrieve(this.uri)
+          .then((response) => {
+            this.component = response;
+            this.name = new ComponentNameVar(this.component,
+                this.unidraw.catalog);
+            this.modified = new ModifiedStatusVar(this.component, false);
+          })
+          .catch((error) => {
+            console.error(error);
+            document.body.style.cursor = 'default';
+            this.loadError = 'Could not load the model.';
+          });
+    },
     addObjects: function(clipboard) {
       clipboard.forEach((child) => {
         this.component.add(child);
@@ -241,6 +267,16 @@ export default {
   position: absolute;
   top: 0px;
   width: 100%;
+}
+.alert {
+  position: absolute;
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+}
+.alert .button {
+  margin-left: 1em;
 }
 .meta {
   background-color: transparent;

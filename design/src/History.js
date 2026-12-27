@@ -31,6 +31,45 @@ function History() {
   this.future = [];
 }
 
-History.prototype = Object.create(Object.assign, {});
+Object.assign(History.prototype, {
+  constructor: History,
+
+  isHistory: true,
+
+  /**
+   * Log a new command, keeping at most max of them.
+   * @param {Command} command
+   * @param {number} max
+   */
+  push: function (command, max) {
+    this.future.splice(0, this.future.length);
+    this.past.unshift(command);
+    this.past.splice(max);
+  },
+
+  clear: function () {
+    this.past.splice(0, this.past.length);
+    this.future.splice(0, this.future.length);
+  },
+
+  /**
+   * @return {Command} the last command still in effect
+   */
+  latest: function () {
+    return this.past[0];
+  },
+
+  /**
+   * Stop undo and redo from marking the component unmodified. Used when what
+   * was saved is no longer what is on screen.
+   */
+  keepModified: function () {
+    this.past.concat(this.future).forEach((command) => {
+      if (command.isMacroCmd) {
+        command.cmds = command.cmds.filter((cmd) => !cmd.isDirtyCmd);
+      }
+    });
+  },
+});
 
 export { History };
