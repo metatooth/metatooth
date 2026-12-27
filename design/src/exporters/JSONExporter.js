@@ -167,18 +167,40 @@ JSONExporter.prototype = {
       };
 
       jsonMesh.vertices = [];
-      mesh.geometry.vertices.forEach((vert) => {
-        jsonMesh.vertices.push(vert.x);
-        jsonMesh.vertices.push(vert.y);
-        jsonMesh.vertices.push(vert.z);
-      });
-
       jsonMesh.faces = [];
-      mesh.geometry.faces.forEach((face) => {
-        jsonMesh.faces.push(face.a);
-        jsonMesh.faces.push(face.b);
-        jsonMesh.faces.push(face.c);
-      });
+
+      const geometry = mesh.geometry;
+
+      if (geometry.isBufferGeometry) {
+        const position = geometry.getAttribute("position");
+        for (let i = 0; position && i < position.count; i++) {
+          jsonMesh.vertices.push(
+            position.getX(i),
+            position.getY(i),
+            position.getZ(i),
+          );
+        }
+
+        // Points and lines have no triangles
+        if (mesh.isMesh && position) {
+          if (geometry.index) {
+            jsonMesh.faces = Array.from(geometry.index.array);
+          } else {
+            jsonMesh.faces = Array.from(
+              { length: position.count },
+              (_, i) => i,
+            );
+          }
+        }
+      } else {
+        geometry.vertices.forEach((vert) => {
+          jsonMesh.vertices.push(vert.x, vert.y, vert.z);
+        });
+
+        geometry.faces.forEach((face) => {
+          jsonMesh.faces.push(face.a, face.b, face.c);
+        });
+      }
 
       if (!outputJSON.meshes) {
         outputJSON.meshes = [];
