@@ -72,7 +72,7 @@ GrowingMultiLine.prototype = Object.assign(
       return edge;
     },
 
-    update: function () {
+    grow: function () {
       const length = this.vertices.length;
 
       if (length > 1) {

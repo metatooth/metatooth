@@ -1,8 +1,7 @@
 <template>
 <canvas ref="canvas"
         @mousemove="handle($event)"
-        @mousedown="handle($event)"
-        @mouseup="handle($event)">
+        @mousedown="handle($event)">
 </canvas>
 </template>
 
@@ -59,7 +58,11 @@ export default {
     },
   },
   watch: {
+    tool: function() {
+      this.cancel();
+    },
     component: function( newVal, oldVal ) {
+      this.cancel();
       if (this.scene) {
         this.scene.remove( oldVal );
         this.scene.add( newVal );
@@ -74,7 +77,6 @@ export default {
       cyan: 0x00bbee,
       frustum: 1000,
       highlighted: null,
-      index: null,
       jet: 0x2d2d2d,
       line: null,
       linewidth: 7,
@@ -101,6 +103,16 @@ export default {
   mounted() {
     this.init();
     this.animate();
+    // A gesture can end anywhere, not only over the canvas
+    window.addEventListener( 'mouseup', this.release );
+    window.addEventListener( 'pointercancel', this.cancel );
+    window.addEventListener( 'blur', this.cancel );
+  },
+  beforeDestroy() {
+    window.removeEventListener( 'mouseup', this.release );
+    window.removeEventListener( 'pointercancel', this.cancel );
+    window.removeEventListener( 'blur', this.cancel );
+    window.removeEventListener( 'resize', this.isResized, false );
   },
   methods: {
     animate: function() {
@@ -108,6 +120,30 @@ export default {
       this.update();
       this.render();
       requestAnimationFrame( this.animate );
+    },
+    release: function( event ) {
+      if (!this.manipulator) return;
+
+      if (event.target === this.$refs.canvas) {
+        this.handle( event );
+      } else {
+        this.cancel();
+      }
+    },
+    /**
+     * Abandon the gesture in progress without making an edit.
+     */
+    cancel: function() {
+      if (!this.manipulator) return;
+
+      const cursor = document.body.style.cursor;
+      this.manipulator.effect();
+      document.body.style.cursor = cursor;
+
+      if (this.manipulator.rubberband) {
+        this.scene.remove( this.manipulator.rubberband );
+      }
+      this.manipulator = null;
     },
     handle: function( event ) {
       if (this.tool && this.manipulator) {
@@ -214,16 +250,8 @@ export default {
       return rgb;
     },
     mesh: function() {
-      if (this.index == null) {
-        this.index = 0;
-        while (this.component.children[this.index]) {
-          if (this.component.children[this.index].name === 'maxillary') {
-            break;
-          }
-          this.index++;
-        }
-      }
-      return this.component.children[this.index];
+      return this.component ?
+        this.component.getObjectByName('maxillary') : undefined;
     },
     /**
      * Convert mouse position to normalized device coordinates

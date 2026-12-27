@@ -54,7 +54,15 @@ GrowingVertices.prototype = Object.assign(Object.create(Rubberband.prototype), {
 
   isGrowingVertices: true,
 
-  update: function () {
+  /**
+   * Tracking the pointer creates no geometry. Only addVertex() does.
+   */
+  update: function () {},
+
+  /**
+   * Create the geometry for the newest vertex
+   */
+  grow: function () {
     if (this.vertices.length) {
       const mesh = new Mesh(this.geometry, this.material);
       mesh.name = "point-as-sphere";
@@ -75,7 +83,7 @@ GrowingVertices.prototype = Object.assign(Object.create(Rubberband.prototype), {
    */
   addVertex: function (v) {
     this.vertices.push(v);
-    this.update();
+    this.grow();
   },
 
   /**

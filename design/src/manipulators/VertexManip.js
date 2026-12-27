@@ -48,12 +48,17 @@ VertexManip.prototype = Object.assign(Object.create(DragManip.prototype), {
    * viewer's mesh. Returns closest intersection, if any.
    * @param {Float32} x
    * @param {Float32} y
-   * @return {Vector3} the closest intersection or null
+   * @return {Array} intersections, closest first
    */
   raycast: function (x, y) {
-    const p = this.viewer.ndc(event.clientX, event.clientY);
+    const mesh = this.viewer.mesh();
+    if (!mesh) {
+      return [];
+    }
+
+    const p = this.viewer.ndc(x, y);
     this.raycaster.setFromCamera(p, this.viewer.camera);
-    return this.raycaster.intersectObject(this.viewer.mesh());
+    return this.raycaster.intersectObject(mesh);
   },
 
   /**

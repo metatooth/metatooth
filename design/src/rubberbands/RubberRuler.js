@@ -20,8 +20,11 @@ function RubberRuler(viewer, fixed, moving, off) {
 
   this.canvas = document.createElement("canvas");
 
-  const texture = new CanvasTexture(this.canvas);
-  const material = new SpriteMaterial({ map: texture, toneMapped: false });
+  this.texture = new CanvasTexture(this.canvas);
+  const material = new SpriteMaterial({
+    map: this.texture,
+    toneMapped: false,
+  });
   this.sprite = new Sprite(material);
 
   this.add(this.sprite);
@@ -56,10 +59,7 @@ RubberRuler.prototype = Object.assign(Object.create(RubberLine.prototype), {
     context.fillStyle = "#fdfdfd";
     context.fillText(curr[0].distanceTo(curr[1]).toFixed(1), half, 1.2 * half);
 
-    const texture = new CanvasTexture(this.canvas);
-    const material = new SpriteMaterial({ map: texture });
-
-    this.sprite.material = material;
+    this.texture.needsUpdate = true;
 
     const mid = this.midpoint(curr[0], curr[1]);
     this.sprite.position.set(mid.x, mid.y, mid.z);

@@ -66,7 +66,8 @@ ClickManip.prototype = Object.assign(Object.create(Manipulator.prototype), {
       mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
 
       this.raycaster.setFromCamera(mouse, this.viewer.camera);
-      const intersects = this.raycaster.intersectObject(this.viewer.mesh());
+      const mesh = this.viewer.mesh();
+      const intersects = mesh ? this.raycaster.intersectObject(mesh) : [];
 
       if (intersects.length > 0) {
         this.point = intersects[0].point;
