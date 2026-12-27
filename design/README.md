@@ -2,6 +2,10 @@
 
 Dental CAD with Vue.js & Three.js
 
+> **Do not use real patient data.** Saved plans are uploaded to S3 as publicly
+> readable objects, and the API key is visible in the browser bundle. See
+> [issue #92](https://github.com/metatooth/metatooth/issues/92).
+
 ## Getting Started
 
 ### Prerequisites
