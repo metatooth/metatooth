@@ -1,0 +1,32 @@
+[all:vars]
+ansible_connection=ssh
+ansible_user=<add_ansible_user>
+ansible_python_interpreter=/usr/bin/python3
+site_domain=api.metatooth.com
+acme_email=<add_acme_email>
+api_port=3434
+backend_host=<add_app_server>
+db_host=<add_database_host>
+db_port=5432
+db_name=<add_db_name>
+db_user=<add_db_user>
+db_password=<add_db_password>
+
+[servers]
+<add_app_server>
+
+[servers:vars]
+brevo_smtp_login=<add_smtp_login>
+brevo_smtp_key=<add_smtp_key>
+# Comma-separated origins that password-reset links may point at.
+trusted_redirect_origins=
+
+[database]
+<add_database_host>
+
+[database:vars]
+# Address the app server connects from.
+db_client_cidr=<add_app_server_ip>/32
+
+[balancers]
+<add_balancer_host>

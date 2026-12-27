@@ -1,0 +1,34 @@
+upstream metatooth_api_backend {
+  server {{ backend_host }}:{{ api_port }};
+}
+
+server {
+  listen 443 ssl;
+  server_name {{ site_domain }};
+
+  location / {
+    proxy_pass http://metatooth_api_backend;
+
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+  }
+
+  ssl_certificate /root/.acme.sh/{{ site_domain }}_ecc/fullchain.cer;
+  ssl_certificate_key /root/.acme.sh/{{ site_domain }}_ecc/{{ site_domain }}.key;
+}
+
+server {
+  listen 80;
+  server_name {{ site_domain }};
+
+  location /.well-known/acme-challenge/ {
+    root /var/www/acme;
+  }
+
+  location / {
+    return 301 https://$host$request_uri;
+  }
+}

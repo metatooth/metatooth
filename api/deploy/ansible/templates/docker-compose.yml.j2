@@ -1,0 +1,23 @@
+name: metatooth-api
+
+services:
+  api:
+    image: metatooth_api:{{ app_version }}
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "{{ api_port }}:3000"
+    healthcheck:
+      # Without an Accept header the app answers 406.
+      test:
+        - CMD
+        - ruby
+        - -rnet/http
+        - -e
+        - >-
+          exit Net::HTTP.get_response(URI('http://127.0.0.1:3000/version'),
+          'Accept' => 'application/json').is_a?(Net::HTTPSuccess)
+      start_period: 10s
+      interval: 10s
+      timeout: 5s
+      retries: 3
