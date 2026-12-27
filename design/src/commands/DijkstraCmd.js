@@ -1,5 +1,4 @@
 import { BufferGeometry } from "three";
-import { BufferAttribute } from "three";
 import { Line } from "three";
 import { LineBasicMaterial } from "three";
 import { Vector3 } from "three";
@@ -10,18 +9,16 @@ import { PasteCmd } from "./PasteCmd.js";
 import { Graph } from "../Graph.js";
 
 /**
- * Description: dijkstra command
+ * Description: draws the shortest paths along the mesh that follow strokes
  * @constructor
  * @param {Editor} editor the editor the command acts within
- * @param {Vector3} source starting point
- * @param {Vector3} target finish point
+ * @param {Array<Vector3[]>} strokes points sampled along each stroke, in
+ * world coordinates
  */
-function DijkstraCmd(editor, source, target) {
+function DijkstraCmd(editor, strokes) {
   Command.call(this, editor);
   this.type = "DijkstraCmd";
-  this.source = source;
-  this.target = target;
-  this.epsilon = 1e-6;
+  this.strokes = strokes;
 }
 
 DijkstraCmd.prototype = Object.assign(Object.create(Command.prototype), {
@@ -29,93 +26,87 @@ DijkstraCmd.prototype = Object.assign(Object.create(Command.prototype), {
 
   isDijkstraCmd: true,
 
+  /**
+   * The lines are added by a PasteCmd, which is what gets logged for undo.
+   */
   execute: function () {
-    const now = new Date();
-    console.log(this.source);
-    console.log(this.target);
-
-    let mesh;
-    for (let i = 0, l = this.editor.component.children.length; i < l; i++) {
-      if (this.editor.component.children[i].type == "Mesh") {
-        mesh = this.editor.component.children[i];
-        break;
-      }
+    const mesh = this.editor.component.getObjectByName("maxillary");
+    if (!mesh || this.strokes.length === 0) {
+      return;
     }
 
-    let positions = null;
-    if (mesh.geometry.index) {
-      positions = mesh.geometry.toNonIndexed().getAttribute("position");
-    } else {
-      positions = mesh.geometry.getAttribute("position");
-    }
+    mesh.updateWorldMatrix(true, false);
+    const graph = this.graph(mesh.geometry);
 
-    console.log("positions ", positions.count);
+    const lines = [];
+    this.strokes.forEach((stroke) => {
+      this.paths(graph, stroke, mesh).forEach((points) => {
+        const geometry = new BufferGeometry().setFromPoints(points);
+        const material = new LineBasicMaterial({
+          color: 0x00bbee,
+          linewidth: 5,
+        });
+        lines.push(new Line(geometry, material));
+      });
+    });
+
+    if (lines.length > 0) {
+      const cmd = new PasteCmd(this.editor, lines);
+      cmd.execute();
+      cmd.log();
+    }
+  },
+
+  /**
+   * @param {BufferGeometry} geometry triangles
+   * @return {Graph} the edges of the triangles
+   */
+  graph: function (geometry) {
+    const triangles = geometry.index ? geometry.toNonIndexed() : geometry;
+    const positions = triangles.getAttribute("position");
 
     const graph = new Graph();
-    for (let i = 0, l = positions.count; i < l; i = i + 9) {
-      const a = new Vector3(
-        positions.array[i],
-        positions.array[i + 1],
-        positions.array[i + 2],
+    for (let i = 0; i < positions.count; i += 3) {
+      const [a, b, c] = [0, 1, 2].map((j) =>
+        new Vector3().fromBufferAttribute(positions, i + j),
       );
-      graph.addVertex(a);
-
-      const b = new Vector3(
-        positions.array[i + 3],
-        positions.array[i + 4],
-        positions.array[i + 5],
-      );
-      graph.addVertex(b);
-
-      const c = new Vector3(
-        positions.array[i + 6],
-        positions.array[i + 7],
-        positions.array[i + 8],
-      );
-      graph.addVertex(c);
+      [a, b, c].forEach((v) => graph.addVertex(v));
 
       graph.addEdge(a, b);
       graph.addEdge(a, c);
       graph.addEdge(b, c);
     }
 
-    console.log(graph);
-    console.log(new Date() - now, "ms elapsed.");
-
-    console.log("source vector3", this.source);
-    console.log("target vector3", this.target);
-
-    if (!this.source.equals(this.target)) {
-      const results = this.dijkstra(graph, this.source, this.target);
-      console.log("Done. ", new Date() - now, "ms elapsed.");
-
-      console.log("Found path of length", results.length);
-
-      const newPositions = new Float32Array(3 * results.length);
-      for (let i = 0, l = results.length; i < l; i++) {
-        newPositions[3 * i] = results[i].x;
-        newPositions[3 * i + 1] = results[i].y;
-        newPositions[3 * i + 2] = results[i].z;
-      }
-
-      const geometry = new BufferGeometry();
-      geometry.setAttribute("position", new BufferAttribute(newPositions, 3));
-      geometry.setDrawRange(0, results.length);
-      const material = new LineBasicMaterial({ color: 0x00bbee, linewidth: 5 });
-
-      const cmd = new PasteCmd(this.editor, [new Line(geometry, material)]);
-      cmd.execute();
-    }
+    return graph;
   },
 
-  unexecute: function () {},
-
   /**
-   * If true, the command can be unexecuted.
-   * @return {boolean}
+   * @param {Graph} graph of the mesh, in its local coordinates
+   * @param {Vector3[]} stroke in world coordinates
+   * @param {Mesh} mesh
+   * @return {Array<Vector3[]>} unbroken paths in world coordinates
    */
-  reversible: function () {
-    return true;
+  paths: function (graph, stroke, mesh) {
+    const vertices = stroke.map((point) =>
+      graph.nearest(mesh.worldToLocal(point.clone())),
+    );
+
+    const paths = [];
+    let path = [];
+    for (let i = 1; i < vertices.length; i++) {
+      const segment = this.dijkstra(graph, vertices[i - 1], vertices[i]);
+      if (segment.length === 0) {
+        paths.push(path);
+        path = [];
+      } else {
+        path = path.concat(path.length ? segment.slice(1) : segment);
+      }
+    }
+    paths.push(path);
+
+    return paths
+      .filter((points) => points.length > 1)
+      .map((points) => points.map((v) => mesh.localToWorld(v.clone())));
   },
 
   /**
@@ -124,71 +115,53 @@ DijkstraCmd.prototype = Object.assign(Object.create(Command.prototype), {
    * @param {Graph} graph
    * @param {Vector3} source
    * @param {Vector3} target
-   * @return {Vector3[]}
+   * @return {Vector3[]} empty if there is no path
    */
   dijkstra: function (graph, source, target) {
-    const dist = new Map();
-    const prev = new Map();
-    const Q = new Map();
-
-    for (const key of graph.adjacency.keys()) {
-      dist.set(key, Infinity);
-      prev.set(key, undefined);
-      Q.set(key, undefined);
-    }
-
     const sid = graph.id(source);
     const tid = graph.id(target);
+    if (sid === undefined || tid === undefined) {
+      return [];
+    }
 
-    console.log("source id", sid);
-    console.log("target id", tid);
+    const frontier = new Map([[sid, 0]]);
+    const done = new Set();
+    const prev = new Map();
 
-    dist.set(sid, 0);
-
-    while (Q.size > 0) {
-      console.log("** Q size **", Q.size);
+    while (frontier.size > 0) {
+      let uid;
       let distU = Infinity;
-      let uid = null;
-      dist.forEach(function (value, key, map) {
+      frontier.forEach((value, key) => {
         if (value < distU) {
           distU = value;
           uid = key;
         }
       });
 
-      console.log("min u", uid);
+      if (uid === tid) {
+        const path = [];
+        for (let id = tid; id !== undefined; id = prev.get(id)) {
+          path.unshift(graph.get(id));
+        }
+        return path;
+      }
 
-      if (!Q.delete(uid)) console.log("Q deletion failed!", uid);
-      if (!dist.delete(uid)) console.log("dist deletion failed!", uid);
+      frontier.delete(uid);
+      done.add(uid);
 
-      if (uid === tid) break;
-
-      const adjacency = graph.adjacency.get(uid);
-
-      let alt;
-      for (let i = 0, l = adjacency.length; i < l; i++) {
-        const v = adjacency[i];
+      const u = graph.get(uid);
+      graph.adjacency.get(uid).forEach((v) => {
         const vid = graph.id(v);
-        const u = graph.get(uid);
-        alt = distU + u.distanceTo(v);
-        if (alt < dist.get(vid)) {
-          dist.set(vid, alt);
+        const alt = distU + u.distanceTo(v);
+        const known = frontier.has(vid) ? frontier.get(vid) : Infinity;
+        if (!done.has(vid) && alt < known) {
+          frontier.set(vid, alt);
           prev.set(vid, uid);
         }
-      }
+      });
     }
 
-    const S = [];
-
-    let uid = tid;
-    if (prev.has(uid) || uid === sid) {
-      while (uid) {
-        S.unshift(graph.get(uid));
-        uid = prev.get(uid);
-      }
-    }
-
-    return S;
+    return [];
   },
 });
 

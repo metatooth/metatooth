@@ -41,6 +41,10 @@ DrawTool.prototype = Object.assign(Object.create(Tool.prototype), {
   interpret: function (manipulator) {
     const comp = new Group();
     comp.name = "multiline";
+    // Where the stroke touched the mesh, for the path shortcut
+    comp.userData.samples = manipulator.rubberband.vertices.map((v) =>
+      v.clone(),
+    );
 
     while (manipulator.rubberband.children.length > 0) {
       comp.add(manipulator.rubberband.children[0]);

@@ -88,8 +88,6 @@
  * WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 
-import {Vector3} from 'three';
-
 import {ComponentNameVar} from './ComponentNameVar.js';
 import {DijkstraCmd} from './commands/DijkstraCmd.js';
 import {DrawTool} from './tools/DrawTool.js';
@@ -217,27 +215,10 @@ export default {
       if (event.type == 'keydown') {
         if (!this.activate(event.key)) {
           if ( event.keyCode == 32 ) {
-            // SPACE
-
-            let geometry = null;
-            for (let i = 0, l = this.component.children.length; i < l; i++) {
-              if (this.component.children[i].type === 'Mesh') {
-                continue;
-              }
-
-              geometry = this.component.children[i].children[0].geometry;
-              const positions = geometry.getAttribute('position');
-
-              for (let j = 0, l = (positions.count - 1) * 3; j < l; j++) {
-                const source = new Vector3(positions.array[j],
-                    positions.array[j+1],
-                    positions.array[j+2]);
-                const target = new Vector3(positions.array[j+3],
-                    positions.array[j+4],
-                    positions.array[j+5]);
-                const dijkstra = new DijkstraCmd(this, source, target);
-                dijkstra.execute();
-              }
+            // SPACE, from the canvas only, so buttons still work
+            if (this.component && event.target === this.viewer.$el) {
+              event.preventDefault();
+              this.drawPaths();
             }
           } else if ( event.keyCode == 83 ) {
             // s
@@ -251,6 +232,12 @@ export default {
           }
         }
       }
+    },
+    drawPaths: function() {
+      const strokes = this.component.children
+          .map((child) => child.userData.samples)
+          .filter(Boolean);
+      new DijkstraCmd(this, strokes).execute();
     },
     removeObjects: function(clipboard) {
       clipboard.forEach((obj) => {
