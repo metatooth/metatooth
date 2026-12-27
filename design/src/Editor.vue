@@ -1,6 +1,7 @@
 <template>
 <div @keydown="key($event)" @keyup="key($event)">
-  <Viewer v-bind:component='component' v-bind:tool='tool' ref="viewer"/>
+  <Viewer v-bind:component='component' v-bind:tool='tool' ref="viewer"
+          tabindex="0" aria-label="Model view"/>
   <nav class="navbar">
     <div class="navbar-brand">
       <div class="navbar-item">
@@ -190,26 +191,21 @@ export default {
       });
     },
     activate: function(key) {
+      const control = this.controls.find((c) => c.id === key);
+      if (!control) {
+        return false;
+      }
+
       this.viewer.scene.remove( this.viewer.temp );
       this.viewer.temp = null;
-      let activated = false;
-      for (let i = 0, l = this.controls.length; i < l; i++) {
-        this.controls[i].active = false;
-        if (key === this.controls[i].id) {
-          activated = true;
-          document.body.style.cursor = this.controls[i].cursor;
-          this.tool = this.controls[i].tool;
-          this.controls[i].active = true;
-          if (key === 'm') {
-            this.commands[0].enabled = false;
-            this.commands[1].enabled = false;
-          } else {
-            this.commands[0].enabled = true;
-            this.commands[1].enabled = true;
-          }
-        }
-      }
-      return activated;
+      this.controls.forEach((c) => {
+        c.active = c === control;
+      });
+      document.body.style.cursor = control.cursor;
+      this.tool = control.tool;
+      this.commands[0].enabled = key !== 'm';
+      this.commands[1].enabled = key !== 'm';
+      return true;
     },
     key: function( event ) {
       if (event.type == 'keydown') {
@@ -222,7 +218,7 @@ export default {
             }
           } else if ( event.keyCode == 83 ) {
             // s
-            this.$refs.save.command.execute();
+            this.$refs.save.clicked();
           } else if (this.tool.type != 'MeasureTool') {
             this.commands.forEach((elem) => {
               if ( event.key == elem.id ) {
@@ -255,12 +251,28 @@ export default {
   top: 0px;
   width: 100%;
 }
+.navbar-menu,
+.navbar-start,
+.navbar-end {
+  flex-wrap: wrap;
+}
+/* Bulma hides the menu on narrow screens, where there is no toggle for it */
+@media screen and (max-width: 1023px) {
+  .navbar-menu,
+  .navbar-start,
+  .navbar-end {
+    display: flex;
+  }
+  .navbar-menu {
+    box-shadow: none;
+  }
+}
 .alert {
   position: absolute;
-  top: 80px;
+  bottom: 100px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 2;
+  z-index: 31; /* above Bulma's navbar */
 }
 .alert .button {
   margin-left: 1em;

@@ -1,7 +1,7 @@
 <template>
 <div class="navbar-item">
-  <div class="button"
-       v-bind:disabled="!enabled"
+  <button type="button" class="button"
+    v-bind:disabled="!enabled"
        v-bind:class="classObject"
        v-on:click="clicked()">
     <span class="icon">
@@ -10,7 +10,7 @@
     <span>
       <strong>Save [{{ this.code }}]</strong>
     </span>
-  </div>
+  </button>
 </div>
 </template>
 

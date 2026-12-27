@@ -1,7 +1,8 @@
 <template>
 <div class="navbar-item">
-  <div class="button"
+  <button type="button" class="button"
     v-bind:disabled="!enabled"
+    v-bind:aria-pressed="String(active)"
     v-bind:class="classObject"
     v-on:click="clicked()">
     <span class="icon">
@@ -12,7 +13,7 @@
         {{ label }} [{{ keyCode }}]
       </strong>
     </span>
-  </div>
+  </button>
 </div>
 </template>
 
