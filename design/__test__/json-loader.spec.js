@@ -2,6 +2,7 @@ import { BufferAttribute } from "three";
 import { BufferGeometry } from "three";
 import { Mesh } from "three";
 import { MeshStandardMaterial } from "three";
+import { Object3D } from "three";
 
 import { JSONExporter } from "../src/exporters/JSONExporter.js";
 import { JSONLoader } from "../src/loaders/JSONLoader.js";
@@ -11,7 +12,7 @@ describe("JSONLoader", () => {
     expect(new JSONLoader()).toEqual(expect.anything());
   });
 
-  test("parse - basic", () => {
+  test("parse - basic", async () => {
     const comp = new Object3D();
 
     const geometry = new BufferGeometry();
@@ -25,21 +26,17 @@ describe("JSONLoader", () => {
     meshIn.name = "test_mesh";
     comp.add(meshIn);
 
-    const exporter = new JSONExporter();
-    const loader = new JSONLoader();
+    const data = await new Promise((resolve) =>
+      new JSONExporter().parse(comp, resolve),
+    );
+    const scene = await new JSONLoader().parse(data);
+    const meshOut = scene.children[0];
 
-    exporter.parse(comp, function (data) {
-      loader.parse(data, "./", function (json) {
-        const meshOut = json.meshes[0];
-        const attrsIn = meshIn.geometry.attributes;
-        const attrsOut = meshIn.geometry.attributes;
-
-        expect(meshOut.name).toEqual(meshIn.name);
-        expect(meshOut.material.color.getHex()).toEqual(
-          meshIn.material.color.getHex(),
-        );
-        expect(attrsOut.position.array).toStrictlyEqual(attrsIn.position.array);
-      });
-    });
+    expect(meshOut.name).toEqual(meshIn.name);
+    expect(meshOut.material.color.getHex()).toEqual(
+      meshIn.material.color.getHex(),
+    );
+    const vertices = meshOut.geometry.vertices.flatMap((v) => [v.x, v.y, v.z]);
+    expect(vertices).toEqual(Array.from(array));
   });
 });

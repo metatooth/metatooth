@@ -6,27 +6,22 @@ Dental CAD with Vue.js & Three.js
 
 ### Prerequisites
 
-#### Ubuntu 20.04
-
-```
-$ sudo apt-get update
-$ sudo apt-get install nodejs npm
-```
+[Node.js](https://nodejs.org/) 24 LTS, with npm.
 
 ### Install & Configure & Run
 
 #### api.metatooth.com
 
-An instance of https://github.com/metatooth/api needs to be available.
+An instance of the API in [`../api`](../api) needs to be available.
 
 #### the rest
 
 ```
-$ git clone https://github.com/metatooth/design.git
-$ cd design
+$ git clone https://github.com/metatooth/metatooth.git
+$ cd metatooth/design
 $ npm install
 $ echo "VUE_APP_API_URL=http://localhost:9393" >> .env
-$ echo "VUE_APP_API_KEY=169:2570ed9e29cc97fe84f642f653053c2e" >> .env
+$ echo "VUE_APP_API_KEY=your-api-key-id:your-api-key" >> .env
 $ echo "VUE_APP_DEFAULT_ASSET=ee98" >> .env
 $ echo "VUE_APP_AWS_REGION=us-east-1" >> .env
 $ echo "VUE_APP_AWS_IDENTITY_POOL_ID=your-pool-id" >> .env

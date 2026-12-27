@@ -1,5 +1,5 @@
 import { Vector3 } from "three";
-import { DrawTool } from "../src/tools/draw-tool.js";
+import { DrawTool } from "../src/tools/DrawTool.js";
 
 describe("DrawTool", () => {
   test("subdivides to [(0,0,0), (1,0,0)] by 0.2 to equal ...]", () => {

@@ -22,7 +22,7 @@
 
 import { S3 } from "./api-services/S3.js";
 import { HTTP } from "./api-services/http-common.js";
-import * as md5 from "blueimp-md5";
+import md5 from "blueimp-md5";
 
 import { Mesh } from "three";
 import { MeshPhongMaterial } from "three";

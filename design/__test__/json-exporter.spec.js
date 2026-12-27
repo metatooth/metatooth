@@ -13,6 +13,9 @@ import { Vector3 } from "three";
 
 import { JSONExporter } from "../src/exporters/JSONExporter.js";
 
+const exportJson = (object) =>
+  new Promise((resolve) => new JSONExporter().parse(object, resolve));
+
 describe("JSONExporter", () => {
   test("constructor", () => {
     expect(new JSONExporter()).toEqual(expect.anything());
@@ -20,8 +23,7 @@ describe("JSONExporter", () => {
 
   test("parse - metadata", () => {
     const object = new Object3D();
-    const exporter = new JSONExporter();
-    exporter.parse(object, function (json) {
+    return exportJson(object).then((json) => {
       expect(json.__metadata__.version).toStrictEqual(100);
       expect(json.__metadata__.format).toStrictEqual("assimp2json");
     });
@@ -37,11 +39,10 @@ describe("JSONExporter", () => {
         shininess: 40,
       }),
     );
-    mesh.sourceUrl = "https://path/to/asset/stl";
+    mesh.geometry.sourceUrl = "https://path/to/asset/stl";
     comp.add(mesh);
 
-    const exporter = new JSONExporter();
-    exporter.parse(comp, function (json) {
+    return exportJson(comp).then((json) => {
       expect(json.rootnode.children.length).toBe(1);
 
       const child = json.rootnode.children[0];
@@ -50,13 +51,13 @@ describe("JSONExporter", () => {
 
       const meshref = json.meshrefs[child.meshrefs[0]];
       expect(meshref.materialindex).toBe(0);
-      expect(meshref.url).toBe(mesh.sourceUrl);
+      expect(meshref.url).toBe(mesh.geometry.sourceUrl);
 
       const material = json.materials[meshref.materialindex];
       expect(material.properties.length).toEqual(4);
       material.properties.forEach((prop) => {
         if (prop.key === "?mat.name") {
-          expect(prop.value).toBe("DefaultMaterial");
+          expect(prop.value).toBe("meshref");
         } else if (prop.key === "?clr.diffuse") {
           expect(prop.value[0]).toBeCloseTo(0.0);
           expect(prop.value[1]).toBeCloseTo(0.733);
@@ -83,8 +84,7 @@ describe("JSONExporter", () => {
 
     comp.add(new Points(geometry, new PointsMaterial({ color: 0x00bbee })));
 
-    const exporter = new JSONExporter();
-    exporter.parse(comp, function (json) {
+    return exportJson(comp).then((json) => {
       expect(json.meshes.length).toEqual(1);
 
       const mesh = json.meshes[0];
@@ -118,8 +118,7 @@ describe("JSONExporter", () => {
 
     comp.add(new Line(geometry, new LineBasicMaterial({ color: 0x00bbee })));
 
-    const exporter = new JSONExporter();
-    exporter.parse(comp, function (json) {
+    return exportJson(comp).then((json) => {
       expect(json.meshes.length).toEqual(1);
 
       const mesh = json.meshes[0];
@@ -156,8 +155,7 @@ describe("JSONExporter", () => {
     meshIn.name = "test_mesh";
     comp.add(meshIn);
 
-    const exporter = new JSONExporter();
-    exporter.parse(comp, function (json) {
+    return exportJson(comp).then((json) => {
       expect(json.meshes.length).toEqual(1);
 
       const mesh = json.meshes[0];

@@ -27,7 +27,7 @@ Object.assign(S3.prototype, {
     const params = {
       Bucket: process.env.VUE_APP_S3_BUCKET_NAME,
       Key: name,
-      Body: Buffer.from(JSON.stringify(blob)),
+      Body: JSON.stringify(blob),
       ACL: "public-read",
     };
 
