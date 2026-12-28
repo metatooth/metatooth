@@ -1,12 +1,14 @@
 import { BufferGeometry } from "three";
 import { Line } from "three";
 import { LineBasicMaterial } from "three";
+import { Matrix4 } from "three";
 import { Vector3 } from "three";
 
 import { Command } from "./Command.js";
 import { PasteCmd } from "./PasteCmd.js";
 
 import { Graph } from "../Graph.js";
+import { surfaceMeshes } from "../surfaceMeshes.js";
 
 /**
  * Description: draws the shortest paths along the mesh that follow strokes
@@ -36,7 +38,16 @@ DijkstraCmd.prototype = Object.assign(Object.create(Command.prototype), {
     }
 
     mesh.updateWorldMatrix(true, false);
-    const graph = this.graph(mesh.geometry);
+    // One graph for every part, in the node's coordinates
+    const graph = new Graph();
+    surfaceMeshes(mesh).forEach((part) => {
+      part.updateMatrix();
+      const matrix = part === mesh ? new Matrix4() : part.matrix;
+      this.graph(part.geometry, matrix, graph);
+    });
+    if (graph.count === 0) {
+      return;
+    }
 
     const lines = [];
     this.strokes.forEach((stroke) => {
@@ -58,18 +69,16 @@ DijkstraCmd.prototype = Object.assign(Object.create(Command.prototype), {
   },
 
   /**
-   * @param {BufferGeometry} geometry triangles
+   * @param {BufferGeometry|Geometry} geometry triangles
+   * @param {Matrix4} matrix applied to each vertex
+   * @param {Graph} graph to add to
    * @return {Graph} the edges of the triangles
    */
-  graph: function (geometry) {
-    const triangles = geometry.index ? geometry.toNonIndexed() : geometry;
-    const positions = triangles.getAttribute("position");
+  graph: function (geometry, matrix = new Matrix4(), graph = new Graph()) {
+    const corners = this.corners(geometry).map((v) => v.applyMatrix4(matrix));
 
-    const graph = new Graph();
-    for (let i = 0; i < positions.count; i += 3) {
-      const [a, b, c] = [0, 1, 2].map((j) =>
-        new Vector3().fromBufferAttribute(positions, i + j),
-      );
+    for (let i = 0; i < corners.length; i += 3) {
+      const [a, b, c] = corners.slice(i, i + 3);
       [a, b, c].forEach((v) => graph.addVertex(v));
 
       graph.addEdge(a, b);
@@ -78,6 +87,28 @@ DijkstraCmd.prototype = Object.assign(Object.create(Command.prototype), {
     }
 
     return graph;
+  },
+
+  /**
+   * @param {BufferGeometry|Geometry} geometry triangles
+   * @return {Vector3[]} copies of the corners, three for each triangle
+   */
+  corners: function (geometry) {
+    // Meshes stored inline in a scene are loaded as legacy Geometry
+    if (geometry.isGeometry) {
+      return [].concat(
+        ...geometry.faces.map((face) =>
+          [face.a, face.b, face.c].map((i) => geometry.vertices[i].clone()),
+        ),
+      );
+    }
+
+    const triangles = geometry.index ? geometry.toNonIndexed() : geometry;
+    const positions = triangles.getAttribute("position");
+
+    return Array.from({ length: positions.count }, (_, i) =>
+      new Vector3().fromBufferAttribute(positions, i),
+    );
   },
 
   /**

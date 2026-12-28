@@ -20,13 +20,16 @@
  * WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 
+import { Matrix4 } from "three";
+
 import { Command } from "./Command.js";
 
 /**
  * Description: paste command
  * @constructor
  * @param {Editor} editor the editor the command acts within
- * @param {Array<Object3D>} clipboard an array of objects to act upon
+ * @param {Array<Object3D>} clipboard an array of objects to act upon,
+ * positioned in world coordinates
  */
 function PasteCmd(editor, clipboard) {
   Command.call(this, editor, clipboard);
@@ -40,9 +43,28 @@ PasteCmd.prototype = Object.assign(Object.create(Command.prototype), {
 
   executed: false,
 
+  localized: false,
+
   execute: function () {
+    this.localize();
     this.editor.addObjects(this.clipboard);
     this.executed = true;
+  },
+
+  /**
+   * Move the objects from world coordinates into the component's, so that
+   * adding them leaves them where they are. Only once, so redo reuses them.
+   */
+  localize: function () {
+    const component = this.editor.component;
+    if (this.localized || !component) {
+      return;
+    }
+
+    component.updateWorldMatrix(true, false);
+    const inverse = new Matrix4().getInverse(component.matrixWorld);
+    this.clipboard.forEach((object) => object.applyMatrix4(inverse));
+    this.localized = true;
   },
 
   unexecute: function () {

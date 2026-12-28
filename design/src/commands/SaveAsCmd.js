@@ -50,7 +50,7 @@ SaveAsCmd.prototype = Object.assign(Object.create(Command.prototype), {
     const catalog = editor.unidraw.catalog;
 
     return saveSnapshot(editor, () => catalog.create(comp, oldname)).then(
-      ({ ok, current }) => {
+      ({ ok }) => {
         if (!ok) {
           return;
         }
@@ -58,10 +58,11 @@ SaveAsCmd.prototype = Object.assign(Object.create(Command.prototype), {
         const name = catalog.name(comp);
         namevar.name = name;
 
-        // Reloading would lose any edit made since the save started
-        if (current && oldname.match(/^\/assets/)) {
+        // Point a refresh or bookmark at the new plan, without reloading,
+        // which would lose any edit made since the save started
+        if (oldname.match(/^\/assets/)) {
           const arr = name.split("/");
-          window.location.href = "?plan=" + arr[2];
+          window.history.replaceState(null, "", "?plan=" + arr[2]);
         }
       },
     );

@@ -174,8 +174,15 @@ Object.assign(Catalog.prototype, {
       if (data.url) {
         url = data.url;
       } else {
-        const latest = data.revisions.length - 1;
-        url = data.revisions[latest].location;
+        // The API returns revisions in no particular order
+        const [latest] = [...data.revisions].sort(
+          (a, b) => b.number - a.number,
+        );
+        if (!latest) {
+          reject(new Error("The plan has no revisions"));
+          return;
+        }
+        url = latest.location;
       }
 
       // The extension is in the path, not in any query string or fragment

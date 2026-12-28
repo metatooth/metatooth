@@ -37,7 +37,7 @@
     "@fortawesome/vue-fontawesome": "^0.1.10",
     "@seregpie/three.text-sprite": "^2.0.0",
     "aws-sdk": "^2.735.0",
-    "axios": "^0.19.2",
+    "axios": "^1.23.0",
     "blueimp-md5": "^2.17.0",
     "bulma": "^0.9.0",
     "core-js": "^3.6.5",

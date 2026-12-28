@@ -25,6 +25,7 @@ import { Vector2 } from "three";
 import { Vector3 } from "three";
 
 import { Manipulator } from "./manipulator";
+import { surfaceMeshes } from "../surfaceMeshes.js";
 
 /**
  * Description: A single click. Mousedown will raycast from mouse
@@ -67,7 +68,9 @@ ClickManip.prototype = Object.assign(Object.create(Manipulator.prototype), {
 
       this.raycaster.setFromCamera(mouse, this.viewer.camera);
       const mesh = this.viewer.mesh();
-      const intersects = mesh ? this.raycaster.intersectObject(mesh) : [];
+      const intersects = (mesh ? surfaceMeshes(mesh) : [])
+        .flatMap((part) => this.raycaster.intersectObject(part))
+        .sort((a, b) => a.distance - b.distance);
 
       if (intersects.length > 0) {
         this.point = intersects[0].point;

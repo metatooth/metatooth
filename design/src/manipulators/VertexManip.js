@@ -23,6 +23,7 @@
 import { Raycaster } from "three";
 
 import { DragManip } from "./DragManip.js";
+import { surfaceMeshes } from "../surfaceMeshes.js";
 
 /**
  * Description: A multi-click manipulation.
@@ -58,7 +59,9 @@ VertexManip.prototype = Object.assign(Object.create(DragManip.prototype), {
 
     const p = this.viewer.ndc(x, y);
     this.raycaster.setFromCamera(p, this.viewer.camera);
-    return this.raycaster.intersectObject(mesh);
+    return surfaceMeshes(mesh)
+      .flatMap((part) => this.raycaster.intersectObject(part))
+      .sort((a, b) => a.distance - b.distance);
   },
 
   /**
