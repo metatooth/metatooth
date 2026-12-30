@@ -8,6 +8,7 @@ import { Command } from "./Command.js";
 import { PasteCmd } from "./PasteCmd.js";
 
 import { Graph } from "../Graph.js";
+import { MinQueue } from "../MinQueue.js";
 import { surfaceMeshes } from "../surfaceMeshes.js";
 
 /**
@@ -155,19 +156,18 @@ DijkstraCmd.prototype = Object.assign(Object.create(Command.prototype), {
       return [];
     }
 
-    const frontier = new Map([[sid, 0]]);
+    const distances = new Map([[sid, 0]]);
+    const frontier = new MinQueue();
+    frontier.push(sid, 0);
     const done = new Set();
     const prev = new Map();
 
-    while (frontier.size > 0) {
-      let uid;
-      let distU = Infinity;
-      frontier.forEach((value, key) => {
-        if (value < distU) {
-          distU = value;
-          uid = key;
-        }
-      });
+    for (let next = frontier.pop(); next; next = frontier.pop()) {
+      const { value: uid, priority: distU } = next;
+      // A shorter route to this vertex was already expanded
+      if (done.has(uid)) {
+        continue;
+      }
 
       if (uid === tid) {
         const path = [];
@@ -177,16 +177,16 @@ DijkstraCmd.prototype = Object.assign(Object.create(Command.prototype), {
         return path;
       }
 
-      frontier.delete(uid);
       done.add(uid);
 
       const u = graph.get(uid);
       graph.adjacency.get(uid).forEach((v) => {
         const vid = graph.id(v);
         const alt = distU + u.distanceTo(v);
-        const known = frontier.has(vid) ? frontier.get(vid) : Infinity;
+        const known = distances.has(vid) ? distances.get(vid) : Infinity;
         if (!done.has(vid) && alt < known) {
-          frontier.set(vid, alt);
+          distances.set(vid, alt);
+          frontier.push(vid, alt);
           prev.set(vid, uid);
         }
       });

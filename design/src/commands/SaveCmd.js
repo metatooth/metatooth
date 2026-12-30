@@ -57,14 +57,18 @@ SaveCmd.prototype = Object.assign(Object.create(Command.prototype), {
 
     const catalog = editor.unidraw.catalog;
 
-    return saveSnapshot(editor, () => catalog.save(comp, name)).then(
-      ({ ok, failed }) => {
-        // The name cannot be overwritten, so save a new revision instead
-        if (!ok && !failed) {
-          return new SaveAsCmd(editor).execute();
-        }
-      },
-    );
+    // Check first, so that the scene is only uploaded once
+    return catalog.writable(name).then((writable) => {
+      // The name cannot be overwritten, so save a new revision instead
+      if (!writable) {
+        return new SaveAsCmd(editor).execute();
+      }
+
+      // Another save may have started during the check
+      if (!editor.saving) {
+        return saveSnapshot(editor, () => catalog.save(comp, name));
+      }
+    });
   },
 });
 

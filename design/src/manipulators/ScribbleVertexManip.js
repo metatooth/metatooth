@@ -20,6 +20,7 @@
  * WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 
+import { DragManip } from "./DragManip.js";
 import { VertexManip } from "./VertexManip.js";
 
 /**
@@ -34,7 +35,7 @@ function ScribbleVertexManip(viewer, gv, tool) {
 
   this.type = "ScribbleVertexManip";
 
-  this.first = true;
+  this.last = null;
 }
 
 ScribbleVertexManip.prototype = Object.assign(
@@ -45,22 +46,41 @@ ScribbleVertexManip.prototype = Object.assign(
     isScribbleVertexManip: true,
 
     /**
+     * Add the point on the mesh under the pointer, unless the stroke is
+     * already there.
+     * @param {Event} event
+     */
+    sample: function (event) {
+      const [hit] = this.raycast(event.clientX, event.clientY);
+      if (hit && !(this.last && this.last.distanceTo(hit.point) < 1e-6)) {
+        this.rubberband.addVertex(hit.point);
+        this.last = hit.point;
+      }
+    },
+
+    /**
+     * @param {Event} event - the pointerdown event to start the drag
+     */
+    grasp: function (event) {
+      DragManip.prototype.grasp.call(this, event);
+      this.sample(event);
+      this.rubberband.track(
+        this.viewer.unproject(event.clientX, event.clientY),
+      );
+    },
+
+    /**
      * @param {Event} event - is dragging
      * @return {boolean}
      */
     manipulating: function (event) {
       if (event.type == "pointermove") {
-        if (!this.first) {
-          const intersects = this.raycast(event.clientX, event.clientY);
-          if (intersects.length > 0) {
-            this.rubberband.addVertex(intersects[0].point);
-          }
-          const p = this.viewer.unproject(event.clientX, event.clientY);
-          this.rubberband.track(p);
-        } else {
-          this.first = false;
-        }
+        this.sample(event);
+        this.rubberband.track(
+          this.viewer.unproject(event.clientX, event.clientY),
+        );
       } else if (event.type === "pointerup") {
+        this.sample(event);
         return false;
       }
       return true;

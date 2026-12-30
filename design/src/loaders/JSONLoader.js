@@ -78,9 +78,16 @@ JSONLoader.prototype = Object.assign(Object.create(Loader.prototype), {
 
   parse: function (json) {
     const meshes = this.parseList(json.meshes, this.parseMesh);
-    const meshrefs = this.parseList(json.meshrefs, this.parseMeshRef);
+    // Fetched when a node first uses them, so that every failure is handled
+    const cache = new Map();
+    const meshref = (index) => {
+      if (!cache.has(index)) {
+        cache.set(index, this.parseMeshRef(json.meshrefs[index]));
+      }
+      return cache.get(index);
+    };
     const materials = this.parseList(json.materials, this.parseMaterial);
-    return this.parseObject(json, json.rootnode, meshes, meshrefs, materials);
+    return this.parseObject(json, json.rootnode, meshes, meshref, materials);
   },
 
   parseList: function (json = [], handler) {
@@ -151,7 +158,21 @@ JSONLoader.prototype = Object.assign(Object.create(Loader.prototype), {
         geometry.vertices.push(new Vector3(data[i++], data[i++], data[i++]));
       }
 
-      for (let data = json.faces, i = 0, e = data.length; i < e;) {
+      // assimp2json nests an array for each face, where this app's exporter
+      // writes one flat list of triangles
+      const faces = json.faces || [];
+      const indices = Array.isArray(faces[0])
+        ? [].concat(
+            // A fan of triangles for each face
+            ...faces.map((face) =>
+              [].concat(
+                ...face.slice(2).map((c, i) => [face[0], face[i + 1], c]),
+              ),
+            ),
+          )
+        : faces;
+
+      for (let data = indices, i = 0, e = data.length; i < e;) {
         geometry.faces.push(new Face3(data[i++], data[i++], data[i++]));
       }
 
@@ -187,41 +208,50 @@ JSONLoader.prototype = Object.assign(Object.create(Loader.prototype), {
    * @param {JSON} json
    * @param {JSON} node
    * @param {Array} meshes
-   * @param {Array} meshrefs
+   * @param {Function} meshref resolves to the geometry at an index
    * @param {Array} materials
    * @return {Mesh}
    */
-  parseObject: function (json, node, meshes, meshrefs, materials) {
+  parseObject: function (json, node, meshes, meshref, materials) {
     const pending = [];
 
     let o;
     if (node.meshes) {
-      const first = json.meshes[node.meshes[0]];
-      const type = first.primitivetypes;
-      const material = materials[first.materialindex];
-      const geometries = Promise.all(node.meshes.map((index) => meshes[index]));
+      // Each mesh has its own type and material
+      const primitives = node.meshes.map((index) => {
+        const { primitivetypes, materialindex } = json.meshes[index];
+        const material = materials[materialindex];
+        let primitive;
+        if (primitivetypes === 1) {
+          primitive = new Points(
+            new BufferGeometry(),
+            new PointsMaterial({ color: material.color }),
+          );
+        } else if (primitivetypes === 2) {
+          primitive = new Line(
+            new BufferGeometry(),
+            new LineBasicMaterial({ color: material.color }),
+          );
+        } else {
+          primitive = new Mesh(new Geometry(), material);
+        }
+        pending.push(
+          meshes[index].then((geometry) => {
+            if (primitive.isMesh) {
+              primitive.geometry = geometry;
+            } else {
+              primitive.geometry.setFromPoints(geometry.vertices);
+            }
+          }),
+        );
+        return primitive;
+      });
 
-      if (type === 1 || type === 2) {
-        const Material = type === 1 ? PointsMaterial : LineBasicMaterial;
-        const Primitive = type === 1 ? Points : Line;
-        o = new Primitive(
-          new BufferGeometry(),
-          new Material({ color: material.color }),
-        );
-        pending.push(
-          geometries.then((list) => {
-            o.geometry.setFromPoints([].concat(...list.map((g) => g.vertices)));
-          }),
-        );
+      if (primitives.length === 1) {
+        [o] = primitives;
       } else {
-        o = new Mesh(new Geometry(), material);
-        pending.push(
-          geometries.then((list) => {
-            list.forEach((geometry) => {
-              o.geometry.mergeMesh(new Mesh(geometry));
-            });
-          }),
-        );
+        o = new Object3D();
+        o.add(...primitives);
       }
     } else if (node.meshrefs) {
       const materialOf = (index) =>
@@ -231,7 +261,7 @@ JSONLoader.prototype = Object.assign(Object.create(Loader.prototype), {
         const index = node.meshrefs[0];
         o = new Mesh(new BufferGeometry(), materialOf(index));
         pending.push(
-          meshrefs[index].then((geometry) => {
+          meshref(index).then((geometry) => {
             o.geometry = geometry;
           }),
         );
@@ -239,13 +269,11 @@ JSONLoader.prototype = Object.assign(Object.create(Loader.prototype), {
         // Kept apart, so that each keeps its own source URL
         o = new Object3D();
         pending.push(
-          Promise.all(node.meshrefs.map((index) => meshrefs[index])).then(
-            (list) => {
-              list.forEach((geometry, i) => {
-                o.add(new Mesh(geometry, materialOf(node.meshrefs[i])));
-              });
-            },
-          ),
+          Promise.all(node.meshrefs.map(meshref)).then((list) => {
+            list.forEach((geometry, i) => {
+              o.add(new Mesh(geometry, materialOf(node.meshrefs[i])));
+            });
+          }),
         );
       }
     } else {
@@ -257,7 +285,7 @@ JSONLoader.prototype = Object.assign(Object.create(Loader.prototype), {
     o.matrix.decompose(o.position, o.quaternion, o.scale);
 
     const children = (node.children || []).map((child) =>
-      this.parseObject(json, child, meshes, meshrefs, materials),
+      this.parseObject(json, child, meshes, meshref, materials),
     );
     pending.push(
       Promise.all(children).then((list) => {
