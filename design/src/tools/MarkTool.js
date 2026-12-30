@@ -55,7 +55,7 @@ MarkTool.prototype = Object.assign(Object.create(Tool.prototype), {
    * @return {Manipulator}
    */
   create: function (viewer, event) {
-    if (event.type == "mousedown") {
+    if (event.type == "pointerdown") {
       return new ClickManip(viewer, this);
     }
     return null;

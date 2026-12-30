@@ -173,6 +173,9 @@ Object.assign(Catalog.prototype, {
       let url;
       if (data.url) {
         url = data.url;
+      } else if (!data.revisions) {
+        // A single revision
+        url = data.location;
       } else {
         // The API returns revisions in no particular order
         const [latest] = [...data.revisions].sort(

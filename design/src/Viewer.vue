@@ -1,7 +1,7 @@
 <template>
 <canvas ref="canvas"
-        @mousemove="handle($event)"
-        @mousedown="handle($event)">
+        @pointermove="handle($event)"
+        @pointerdown="handle($event)">
 </canvas>
 </template>
 
@@ -81,12 +81,14 @@ export default {
       line: null,
       linewidth: 7,
       malachite: 0x00dd77,
+      frame: null,
       manipulator: null,
       max: 500,
       orange: 0xff7700,
       pink: 0xff33bb,
+      pointerId: null,
       primary: 0x00bbee,
-      renderer: new WebGLRenderer,
+      renderer: null,
       resized: true,
       scene: new Scene,
       secondary: '#ff33bb',
@@ -104,29 +106,42 @@ export default {
     this.init();
     this.animate();
     // A gesture can end anywhere, not only over the canvas
-    window.addEventListener( 'mouseup', this.release );
-    window.addEventListener( 'pointercancel', this.cancel );
+    window.addEventListener( 'pointerup', this.release );
+    window.addEventListener( 'pointercancel', this.interrupt );
     window.addEventListener( 'blur', this.cancel );
   },
   beforeDestroy() {
-    window.removeEventListener( 'mouseup', this.release );
-    window.removeEventListener( 'pointercancel', this.cancel );
+    window.removeEventListener( 'pointerup', this.release );
+    window.removeEventListener( 'pointercancel', this.interrupt );
     window.removeEventListener( 'blur', this.cancel );
     window.removeEventListener( 'resize', this.isResized, false );
+
+    cancelAnimationFrame( this.frame );
+    this.cancel();
+    this.discard( this.temp );
+    this.controls.dispose();
+    this.renderer.dispose();
+    // dispose() alone keeps the context, and browsers allow only a few
+    this.renderer.forceContextLoss();
   },
   methods: {
     animate: function() {
       if (this.resized) this.resize();
       this.update();
       this.render();
-      requestAnimationFrame( this.animate );
+      this.frame = requestAnimationFrame( this.animate );
     },
     release: function( event ) {
-      if (!this.manipulator) return;
+      if (!this.manipulator || event.pointerId !== this.pointerId) return;
 
       if (event.target === this.$refs.canvas) {
         this.handle( event );
       } else {
+        this.cancel();
+      }
+    },
+    interrupt: function( event ) {
+      if (event.pointerId === this.pointerId) {
         this.cancel();
       }
     },
@@ -138,14 +153,26 @@ export default {
 
       const cursor = document.body.style.cursor;
       this.manipulator.effect();
-      document.body.style.cursor = cursor;
-
-      if (this.manipulator.rubberband) {
-        this.scene.remove( this.manipulator.rubberband );
+      // Keep a cursor set since, say by a tool switch, but not the drag one
+      if (cursor !== 'move') {
+        document.body.style.cursor = cursor;
       }
+
+      this.discard( this.manipulator.rubberband );
       this.manipulator = null;
     },
     handle: function( event ) {
+      if (this.manipulator) {
+        // One pointer makes the gesture
+        if (event.pointerId !== this.pointerId) return;
+      } else if (event.type === 'pointerdown') {
+        // Only a primary button or the first touch starts one
+        if (!event.isPrimary || event.button !== 0) return;
+        this.pointerId = event.pointerId;
+      } else {
+        return;
+      }
+
       if (this.tool && this.manipulator) {
         if (this.manipulator.manipulating( event )) {
           // no op
@@ -272,15 +299,12 @@ export default {
     resize: function() {
       this.resized = false;
 
-      const canvas = this.renderer.domElement;
-
       const width = this.$refs.canvas.clientWidth;
       const height = this.$refs.canvas.clientHeight;
 
-      if (canvas.width !== width || canvas.height !== height) {
-        canvas.width = width;
-        canvas.height = height;
-
+      // Both in CSS pixels; setSize() applies the pixel ratio to the buffer
+      const size = this.renderer.getSize( new Vector2 );
+      if (size.x !== width || size.y !== height) {
         this.renderer.setSize(width, height, false);
 
         this.camera.left = width / -2;
@@ -290,8 +314,19 @@ export default {
         this.camera.updateProjectionMatrix();
       }
     },
+    /**
+     * Take an object out of the scene and free what it holds on the GPU.
+     * @param {Object3D} obj
+     */
+    discard: function( obj ) {
+      if (!obj) return;
+
+      this.scene.remove( obj );
+      if (obj.dispose) obj.dispose();
+      if (this.temp === obj) this.temp = null;
+    },
     temporary: function( obj ) {
-      this.scene.remove( this.temp );
+      this.discard( this.temp );
       this.temp = obj;
       this.scene.add( obj );
     },
@@ -326,5 +361,7 @@ canvas {
 display: block;
 height: 100vh;
 width: 100vw;
+/* Touch drags draw, instead of scrolling the page */
+touch-action: none;
 }
 </style>

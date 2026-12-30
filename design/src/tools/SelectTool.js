@@ -45,7 +45,7 @@ SelectTool.prototype = Object.assign(Object.create(Tool.prototype), {
    * @return {Manipulator}
    */
   create: function (viewer, event) {
-    if (event.type == "mousedown") {
+    if (event.type == "pointerdown") {
       return new DragManip(viewer, new Rubberband(), this);
     }
     return null;

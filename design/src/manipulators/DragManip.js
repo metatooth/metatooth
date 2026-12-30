@@ -44,7 +44,7 @@ DragManip.prototype = Object.assign(Object.create(Manipulator.prototype), {
   isDragManip: true,
 
   /**
-   * @param {Event} event the mousedown event to start the drag
+   * @param {Event} event the pointerdown event to start the drag
    */
   grasp: function (event) {
     this.viewer.controls.enabled = false;
@@ -61,10 +61,10 @@ DragManip.prototype = Object.assign(Object.create(Manipulator.prototype), {
    * @return {boolean}
    */
   manipulating: function (event) {
-    if (event.type == "mousemove") {
+    if (event.type == "pointermove") {
       const p = this.viewer.unproject(event.clientX, event.clientY);
       this.rubberband.track(p);
-    } else if (event.type == "mouseup") {
+    } else if (event.type == "pointerup") {
       return false;
     }
     return true;

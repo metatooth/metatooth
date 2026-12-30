@@ -24,7 +24,7 @@ PickTool.prototype = Object.assign(Object.create(Tool.prototype), {
    * @return {Manipulator}
    */
   create: function (viewer, event) {
-    if (event.type == "mousedown") {
+    if (event.type == "pointerdown") {
       return new VertexManip(viewer, new GrowingVertices(), this);
     }
     return null;

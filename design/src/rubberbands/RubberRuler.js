@@ -35,6 +35,14 @@ RubberRuler.prototype = Object.assign(Object.create(RubberLine.prototype), {
 
   isRubberRuler: true,
 
+  dispose: function () {
+    RubberLine.prototype.dispose.call(this);
+
+    // Sprites share one geometry, so only the material and texture are ours
+    this.sprite.material.dispose();
+    this.texture.dispose();
+  },
+
   update: function () {
     RubberLine.prototype.update.call(this);
 

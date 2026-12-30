@@ -77,6 +77,11 @@ RubberLine.prototype = Object.assign(Object.create(Rubberband.prototype), {
     return [this.fixed, this.tracked];
   },
 
+  dispose: function () {
+    this.line.geometry.dispose();
+    this.line.material.dispose();
+  },
+
   update: function () {
     const curr = this.current();
 

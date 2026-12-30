@@ -65,7 +65,7 @@ VertexManip.prototype = Object.assign(Object.create(DragManip.prototype), {
   },
 
   /**
-   * @param {Event} event - the mousedown event to start the drag
+   * @param {Event} event - the pointerdown event to start the drag
    */
   grasp: function (event) {
     DragManip.prototype.grasp.call(this, event);
@@ -83,15 +83,15 @@ VertexManip.prototype = Object.assign(Object.create(DragManip.prototype), {
    * @return {boolean}
    */
   manipulating: function (event) {
-    if (event.type == "mousemove") {
+    if (event.type == "pointermove") {
       const p = this.viewer.unproject(event.clientX, event.clientY);
       this.rubberband.track(p);
-    } else if (event.type == "mousedown") {
+    } else if (event.type == "pointerdown") {
       const intersects = this.raycast(event.clientX, event.clientY);
       if (intersects.length > 0) {
         this.rubberband.addVertex(intersects[0].point);
       }
-    } else if (event.type === "mouseup") {
+    } else if (event.type === "pointerup") {
       return false;
     }
     return true;

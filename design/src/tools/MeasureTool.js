@@ -23,7 +23,7 @@ MeasureTool.prototype = Object.assign(Object.create(Tool.prototype), {
    * @return {Manipulator}
    */
   create: function (viewer, event) {
-    if (event.type == "mousedown") {
+    if (event.type == "pointerdown") {
       const v = viewer.unproject(event.clientX, event.clientY);
       return new DragAndDropManip(viewer, new RubberRuler(viewer, v, v), this);
     }

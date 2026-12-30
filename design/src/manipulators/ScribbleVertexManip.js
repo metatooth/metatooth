@@ -49,7 +49,7 @@ ScribbleVertexManip.prototype = Object.assign(
      * @return {boolean}
      */
     manipulating: function (event) {
-      if (event.type == "mousemove") {
+      if (event.type == "pointermove") {
         if (!this.first) {
           const intersects = this.raycast(event.clientX, event.clientY);
           if (intersects.length > 0) {
@@ -60,7 +60,7 @@ ScribbleVertexManip.prototype = Object.assign(
         } else {
           this.first = false;
         }
-      } else if (event.type === "mouseup") {
+      } else if (event.type === "pointerup") {
         return false;
       }
       return true;

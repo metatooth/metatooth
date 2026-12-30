@@ -36,13 +36,6 @@
           v-bind:enabled="command.enabled"
           ref="command">
         </command-control>
-        <div class="navbar-item">
-          <a class="button disabled" v-bind:href=assetUrl download>
-            <span class="icon">
-              <font-awesome-icon icon="download"/>
-            </span>
-          </a>
-        </div>
       </div>
     </div>
   </nav>
@@ -118,7 +111,6 @@ export default {
   },
   data: function() {
     return {
-      assetUrl: null,
       component: null,
       loadError: null,
       saveError: null,
@@ -196,8 +188,7 @@ export default {
         return false;
       }
 
-      this.viewer.scene.remove( this.viewer.temp );
-      this.viewer.temp = null;
+      this.viewer.discard( this.viewer.temp );
       this.controls.forEach((c) => {
         c.active = c === control;
       });
@@ -214,7 +205,10 @@ export default {
             // SPACE, from the canvas only, so buttons still work
             if (this.component && event.target === this.viewer.$el) {
               event.preventDefault();
-              this.drawPaths();
+              // Holding the key repeats it, which would stack up copies
+              if (!event.repeat) {
+                this.drawPaths();
+              }
             }
           } else if ( event.keyCode == 83 ) {
             // s

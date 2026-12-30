@@ -28,7 +28,7 @@ $ echo "VUE_APP_API_URL=http://localhost:9393" >> .env
 $ echo "VUE_APP_API_KEY=your-api-key-id:your-api-key" >> .env
 $ echo "VUE_APP_DEFAULT_ASSET=ee98" >> .env
 $ echo "VUE_APP_AWS_REGION=us-east-1" >> .env
-$ echo "VUE_APP_AWS_IDENTITY_POOL_ID=your-pool-id" >> .env
+$ echo "VUE_APP_AWS_IDENTITY_POOL_ID=us-east-1:your-pool-uuid" >> .env
 $ echo "VUE_APP_S3_BUCKET_NAME=your-bucket-name" >> .env
 $ npm run serve
 ```

@@ -28,7 +28,7 @@ import { Manipulator } from "./manipulator";
 import { surfaceMeshes } from "../surfaceMeshes.js";
 
 /**
- * Description: A single click. Mousedown will raycast from mouse
+ * Description: A single click. Pointerdown will raycast from mouse
  * location and create a SphereGeometry if an interesect with the
  * viewer's mesh occurs.
  * @param {Viewer} viewer: the owning viewer, used for raycasting
@@ -58,7 +58,7 @@ ClickManip.prototype = Object.assign(Object.create(Manipulator.prototype), {
    * @param {Event} event - event to check for interesection
    */
   grasp: function (event) {
-    if (event.type == "mousedown") {
+    if (event.type == "pointerdown") {
       this.viewer.controls.enabled = false;
       this.viewer.controls.saveState();
 
