@@ -41,7 +41,7 @@ function ComponentNameVar(component, catalog) {
   }
 }
 
-ComponentNameVar.prototpye = Object.assign(Object.create(NameVar.prototype), {
+ComponentNameVar.prototype = Object.assign(Object.create(NameVar.prototype), {
   constructor: ComponentNameVar,
 
   isComponentNameVar: true,
