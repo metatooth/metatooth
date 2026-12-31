@@ -24,7 +24,7 @@ import { Raycaster } from "three";
 import { Vector2 } from "three";
 import { Vector3 } from "three";
 
-import { Manipulator } from "./manipulator";
+import { Manipulator } from "./Manipulator.js";
 import { surfaceMeshes } from "../surfaceMeshes.js";
 
 /**
